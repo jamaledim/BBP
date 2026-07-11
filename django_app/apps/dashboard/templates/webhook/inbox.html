@@ -1,0 +1,70 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Webhook Hits — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-white">Webhook Hit Logs</h1>
+        <p class="text-sm text-zinc-400 mt-1">{{ total_logs_count }} total hit{{ total_logs_count|pluralize }}</p>
+    </div>
+
+    {% if webhook_host %}
+    <div class="mb-6 rounded-xl border border-zinc-700 bg-zinc-900/80 p-4 max-w-3xl mx-auto">
+        <p class="text-xs text-zinc-500 mb-1">Webhook URL (point your callback here)</p>
+        <code class="text-sm text-emerald-400 font-mono break-all select-all">{{ webhook_host }}</code>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-col gap-3 max-w-3xl mx-auto">
+        {% if not unread_logs and not read_logs %}
+        <div class="flex flex-col items-center justify-center py-16 text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-10 text-zinc-700 mb-3">
+                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+            </svg>
+            <p class="text-lg text-zinc-400">No hits yet</p>
+            <p class="text-sm text-zinc-500 mt-1">Captured HTTP callbacks will appear here</p>
+        </div>
+        {% endif %}
+
+        {% for log in unread_logs %}
+        <a href="{% url 'dashboard:logs' %}{{ log.id }}/details?show_logs" class="no-underline">
+            <div class="rounded-xl border border-emerald-500/30 bg-zinc-900/80 p-4 hover:border-emerald-500/50 hover:bg-zinc-900 transition-all duration-200 cursor-pointer">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                            <span class="text-sm font-semibold text-emerald-400 truncate">{{ log.requestIp }}</span>
+                        </div>
+                        <p class="text-xs text-zinc-500 truncate">{{ log.requestMethod }} {{ log.requestedUrl|truncatechars:60 }}</p>
+                    </div>
+                    <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-medium shrink-0">New</span>
+                </div>
+                <p class="text-xs text-zinc-600 mt-2"><time class="local-time" datetime="{{ log.timestamp|date:'c' }}">{{ log.timestamp }}</time></p>
+            </div>
+        </a>
+        {% endfor %}
+
+        {% if unread_logs and read_logs %}
+        <div class="flex items-center gap-3 py-2">
+            <hr class="flex-1 border-zinc-800">
+            <span class="text-xs text-zinc-500 font-medium">Read</span>
+            <hr class="flex-1 border-zinc-800">
+        </div>
+        {% endif %}
+
+        {% for log in read_logs %}
+        <a href="{% url 'dashboard:logs' %}{{ log.id }}/details?show_logs" class="no-underline">
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 hover:border-zinc-700 hover:bg-zinc-900/80 transition-all duration-200 cursor-pointer">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-zinc-400 truncate">{{ log.requestIp }}</p>
+                        <p class="text-xs text-zinc-600 truncate">{{ log.requestMethod }} {{ log.requestedUrl|truncatechars:60 }}</p>
+                    </div>
+                    <span class="text-xs bg-zinc-800 text-zinc-500 px-2.5 py-1 rounded-full font-medium shrink-0">Read</span>
+                </div>
+                <p class="text-xs text-zinc-700 mt-2"><time class="local-time" datetime="{{ log.timestamp|date:'c' }}">{{ log.timestamp }}</time></p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock content %}

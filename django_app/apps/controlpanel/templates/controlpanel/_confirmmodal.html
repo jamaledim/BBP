@@ -1,0 +1,96 @@
+<div x-cloak x-show="isModalOpen" x-transition.opacity.duration.200ms
+    x-trap.inert.noscroll="isModalOpen"
+    x-on:keydown.esc.window="isModalOpen = false"
+    x-on:click.self="isModalOpen = false"
+    class="fixed inset-0 z-30 flex items-end justify-center bg-black/60 backdrop-blur-sm p-4 sm:items-center lg:p-8"
+    role="dialog" aria-modal="true">
+    <div x-show="isModalOpen" x-transition:enter="transition ease-out duration-200 delay-100"
+        x-transition:enter-start="opacity-0 scale-90"
+        x-transition:enter-end="opacity-100 scale-100"
+        class="w-full flex max-w-lg flex-col gap-4 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300">
+        <div class="flex items-center justify-between border-b border-zinc-800 p-5">
+            <h3 class="font-semibold tracking-wide text-white">Config Confirmation</h3>
+            <button x-on:click="isModalOpen = false" aria-label="close modal" class="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="px-5 py-4 space-y-4 overflow-y-auto max-h-[60vh]">
+            <div class="rounded-lg bg-zinc-800/50 p-4">
+                <h4 class="text-sm font-medium text-white mb-2">Scopes</h4>
+                <div class="flex flex-wrap gap-1.5">
+                    <template x-for="scope in finalData.scopes" :key="scope">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 text-xs font-medium text-emerald-400" x-text="scope"></span>
+                    </template>
+                </div>
+            </div>
+
+            <div x-show="selectedScanTypes.includes('subdomain')" class="rounded-lg bg-zinc-800/50 p-4 space-y-3">
+                <h4 class="text-sm font-medium text-white">Subdomain Configuration</h4>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Passive Providers</h5>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="provider in finalData.subdomain.passive_providers" :key="provider">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="provider"></span>
+                        </template>
+                    </div>
+                </div>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Active Types</h5>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="type in finalData.subdomain.active_types" :key="type">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="type"></span>
+                        </template>
+                    </div>
+                </div>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Active Resolvers</h5>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="resolver in finalData.subdomain.active_resolvers" :key="resolver">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="resolver"></span>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="selectedScanTypes.includes('lives')" class="rounded-lg bg-zinc-800/50 p-4 space-y-3">
+                <h4 class="text-sm font-medium text-white">Lives Configuration</h4>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Live Resolvers</h5>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="resolver in finalData.lives.live_resolvers" :key="resolver">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="resolver"></span>
+                        </template>
+                    </div>
+                </div>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Threads</h5>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="finalData.lives.live_threads"></span>
+                </div>
+            </div>
+
+            <div x-show="selectedScanTypes.includes('http')" class="rounded-lg bg-zinc-800/50 p-4 space-y-3">
+                <h4 class="text-sm font-medium text-white">HTTP Configuration</h4>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Ports</h5>
+                    <div class="flex flex-wrap gap-1.5">
+                        <template x-for="port in finalData.http.http_ports" :key="port">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="port"></span>
+                        </template>
+                    </div>
+                </div>
+                <div>
+                    <h5 class="text-xs text-zinc-500 mb-1.5">Threads</h5>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-sky-500/10 text-xs font-medium text-sky-400" x-text="finalData.http.http_threads"></span>
+                </div>
+            </div>
+        </div>
+        <div class="flex justify-end gap-3 border-t border-zinc-800 p-5">
+            <button x-on:click="isModalOpen = false" type="button"
+                class="px-4 py-2.5 rounded-lg border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors duration-150 cursor-pointer">Close</button>
+            <button x-on:click="formConfirmed = true; isModalOpen = false; submitForm()" type="button"
+                class="px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer">Confirm</button>
+        </div>
+    </div>
+</div>

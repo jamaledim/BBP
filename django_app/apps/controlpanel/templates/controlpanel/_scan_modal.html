@@ -1,0 +1,29 @@
+<div x-data="scanModal()" x-init="init()" x-show="showModal" x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" @click.self="showModal = false">
+    <div class="w-full max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-1">Fast Scan</h2>
+        <p class="text-xs text-zinc-500 mb-4">Select scan types to run</p>
+        <div class="space-y-2 mb-5">
+            <template x-for="opt in options" :key="opt.value">
+                <label class="flex items-center justify-between px-4 py-3 rounded-lg cursor-pointer transition-colors"
+                    :class="selected.includes(opt.value) ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-zinc-800/50 border border-zinc-700 hover:border-zinc-600'">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" :value="opt.value" :checked="selected.includes(opt.value)" @change="toggle(opt.value)"
+                            class="rounded border-zinc-600 bg-zinc-700 text-emerald-500 focus:ring-emerald-500">
+                        <div>
+                            <span class="text-sm font-medium text-white" x-text="opt.label"></span>
+                            <p class="text-[11px] text-zinc-500" x-text="opt.desc"></p>
+                        </div>
+                    </div>
+                </label>
+            </template>
+        </div>
+        <div class="flex justify-end gap-3">
+            <button @click="showModal = false" class="px-4 py-2.5 rounded-lg border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer">Cancel</button>
+            <button @click="confirmScan()" :disabled="selected.length === 0 || running" class="px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer disabled:opacity-50">
+                <span x-show="!running">Start Scan</span>
+                <span x-show="running">Starting...</span>
+            </button>
+        </div>
+    </div>
+</div>

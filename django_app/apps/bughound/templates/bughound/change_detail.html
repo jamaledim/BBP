@@ -1,0 +1,132 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ change.program_name }} Change — BugHound{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'bughound:changes' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Changes
+    </a>
+
+    <div class="flex items-center gap-3 mb-6">
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-medium
+            {% if change.platform == 'hackerone' %}bg-sky-500/10 text-sky-400
+            {% elif change.platform == 'bugcrowd' %}bg-orange-500/10 text-orange-400
+            {% elif change.platform == 'intigriti' %}bg-purple-500/10 text-purple-400
+            {% else %}bg-amber-500/10 text-amber-400{% endif %}">
+            {{ change.platform }}
+        </span>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-medium
+            {% if change.change_type == 'newProgram' %}bg-emerald-500/10 text-emerald-400
+            {% elif change.change_type == 'newAsset' %}bg-sky-500/10 text-sky-400
+            {% elif change.change_type == 'state' %}bg-amber-500/10 text-amber-400
+            {% elif change.change_type == 'type' %}bg-purple-500/10 text-purple-400
+            {% else %}bg-zinc-500/10 text-zinc-400{% endif %}">
+            {{ change.change_type }}
+        </span>
+        <time class="text-xs text-zinc-500 ml-auto local-time" datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|date:"M d, Y H:i" }}</time>
+    </div>
+
+    <h1 class="text-2xl font-bold text-white mb-8">{{ change.program_name }}</h1>
+
+    {% if change.change_type == 'newProgram' %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden mb-8">
+        <div class="p-5 border-b border-zinc-800">
+            <h2 class="text-lg font-semibold text-white">New Program Launched</h2>
+            <p class="text-xs text-zinc-500 mt-0.5">{{ change.details.list_of_assets|length|default:0 }} assets in scope</p>
+        </div>
+        {% if change.details.list_of_assets %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead><tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                    <th class="px-4 py-3 uppercase tracking-wider">Asset</th>
+                    <th class="px-4 py-3 uppercase tracking-wider">Bounty</th>
+                    <th class="px-4 py-3 uppercase tracking-wider">In Scope</th>
+                </tr></thead>
+                <tbody class="divide-y divide-zinc-800">
+                    {% for asset in change.details.list_of_assets %}
+                    <tr class="hover:bg-zinc-800/30 transition-colors">
+                        <td class="px-4 py-2.5 text-zinc-300 font-mono text-[11px]">{{ asset.asset_identifier|default:"—" }}</td>
+                        <td class="px-4 py-2.5">{% if asset.asset_bounty %}<span class="text-amber-400 font-medium">Yes</span>{% else %}<span class="text-zinc-600">No</span>{% endif %}</td>
+                        <td class="px-4 py-2.5">{% if asset.asset_submission %}<span class="text-emerald-400">●</span>{% else %}<span class="text-red-400">●</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif change.change_type == 'newAsset' %}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Asset</p>
+            <p class="text-sm font-mono text-white mt-1 break-all">{{ change.details.asset_identifier|default:"—" }}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Type</p>
+            <p class="text-sm text-white mt-1">{{ change.details.asset_type|default:"—" }}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Bounty</p>
+            <p class="text-sm mt-1">{% if change.details.asset_bounty %}<span class="text-amber-400 font-medium">Yes</span>{% else %}<span class="text-zinc-400">No</span>{% endif %}</p>
+        </div>
+    </div>
+    <div class="rounded-xl border border-emerald-800/50 bg-emerald-900/10 p-5">
+        <p class="text-sm text-emerald-300 font-medium">A new asset was added to this program.</p>
+    </div>
+
+    {% elif change.change_type == 'assetChange' %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 mb-8">
+        <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3">Changed Asset</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <p class="text-xs text-zinc-500">Identifier</p>
+                <p class="text-sm font-mono text-white break-all">{{ change.details.asset_identifier|default:"—" }}</p>
+            </div>
+            <div>
+                <p class="text-xs text-zinc-500">Field</p>
+                <p class="text-sm text-white">{{ change.details.field_name|default:"—" }}</p>
+            </div>
+            <div>
+                <p class="text-xs text-zinc-500">Bounty</p>
+                <p class="text-sm">{% if change.details.asset_bounty %}<span class="text-amber-400 font-medium">Yes</span>{% else %}<span class="text-zinc-400">No</span>{% endif %}</p>
+            </div>
+        </div>
+        <div class="mt-5 pt-4 border-t border-zinc-800">
+            <p class="text-xs text-zinc-500 uppercase tracking-wider mb-2">Value Change</p>
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <span class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-400 font-mono break-all">{{ change.details.old_value|default:"—" }}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4 text-zinc-500 shrink-0"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                <span class="px-3 py-1.5 rounded-lg bg-emerald-900/40 text-emerald-300 font-mono break-all">{{ change.details.new_value|default:"—" }}</span>
+            </div>
+        </div>
+    </div>
+
+    {% elif change.change_type == 'state' or change.change_type == 'type' %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 mb-8">
+        <p class="text-xs text-zinc-500 uppercase tracking-wider mb-3">{{ change.change_type|title }} Changed</p>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <span class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-400 font-mono break-all">{{ change.details.old_value|default:"—" }}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4 text-zinc-500 shrink-0"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+            <span class="px-3 py-1.5 rounded-lg bg-emerald-900/40 text-emerald-300 font-mono break-all">{{ change.details.new_value|default:"—" }}</span>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+        <pre class="text-xs text-zinc-300 font-mono whitespace-pre-wrap break-all">{{ change.details }}</pre>
+    </div>
+    {% endif %}
+
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden mt-8" x-data="{ open: false }">
+        <div class="p-5 cursor-pointer hover:bg-zinc-800/30 flex items-center justify-between" @click="open = !open">
+            <h2 class="text-sm font-semibold text-white">Raw Change Data</h2>
+            <span class="text-xs text-zinc-500" x-show="!open">Expand</span>
+            <span class="text-xs text-zinc-500" x-show="open">Collapse</span>
+        </div>
+        <div x-show="open" x-transition class="border-t border-zinc-800 p-5">
+            <pre class="bg-zinc-950 rounded-lg p-4 text-xs text-zinc-300 font-mono max-h-96 overflow-y-auto whitespace-pre-wrap break-all">{{ change.details }}</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

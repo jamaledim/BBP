@@ -1,0 +1,55 @@
+<div x-data="uploadModalHandler()">
+    <button @click="showUploadModal = true"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+        </svg>
+        Upload File
+    </button>
+
+    <div x-show="showUploadModal" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div @click.away="closeUploadModal()"
+            class="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-white">Upload a File</h2>
+                <button @click="closeUploadModal()" class="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
+                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                    </svg>
+                </button>
+            </div>
+            <form x-show="!requestMade" enctype="multipart/form-data" @submit.prevent="sendData($event)"
+                class="space-y-4" x-data="{ fileSelected: false, fileName: '' }" id="upload-form">
+                <div x-data="{ isDragging: false }"
+                    @dragover.prevent="isDragging = true"
+                    @dragleave.prevent="isDragging = false"
+                    @drop.prevent="isDragging = false; const files = $event.dataTransfer.files; $refs.fileInput.files = files; fileSelected = files.length > 0;"
+                    @click="$refs.fileInput.click()"
+                    :class="{ 'border-emerald-500 bg-emerald-500/10': isDragging }"
+                    class="w-full p-8 border-2 border-dashed border-zinc-700 rounded-xl cursor-pointer transition hover:border-zinc-500 flex flex-col items-center justify-center text-center bg-zinc-800/50">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-8 text-zinc-500 mb-3">
+                        <path fill-rule="evenodd" d="M10.5 3.75a6 6 0 0 0-5.98 6.496A5.25 5.25 0 0 0 6.75 20.25H18a4.5 4.5 0 0 0 2.206-8.423 3.75 3.75 0 0 0-4.133-4.303A6.001 6.001 0 0 0 10.5 3.75Zm2.03 5.47a.75.75 0 0 0-1.06 0l-3 3a.75.75 0 1 0 1.06 1.06l1.72-1.72v4.94a.75.75 0 0 0 1.5 0v-4.94l1.72 1.72a.75.75 0 1 0 1.06-1.06l-3-3Z" clip-rule="evenodd" />
+                    </svg>
+                    <p class="text-sm font-medium text-zinc-300">Click to upload or drag and drop</p>
+                    <p class="text-xs text-zinc-500 mt-1">Any file type supported</p>
+                    {% csrf_token %}
+                    <input x-ref="fileInput" type="file" name="file" class="hidden"
+                        @change="fileSelected = $refs.fileInput.files.length > 0; fileName = fileSelected ? $refs.fileInput.files[0].name : '';" />
+                </div>
+                <div x-show="fileSelected" class="text-sm text-zinc-300">
+                    Selected: <span class="font-medium text-white" x-text="fileName"></span>
+                </div>
+                <button x-show="fileSelected" type="submit"
+                    class="w-full h-11 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer">
+                    Upload File
+                </button>
+            </form>
+            <div x-show="requestMade" x-data="progressBar()"
+                class="flex h-2 w-full overflow-hidden rounded-full bg-zinc-800" role="progressbar">
+                <div class="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-in-out"
+                    x-bind:style="`width: ${calcPercentage(minVal, maxVal, currentVal)}%`"></div>
+            </div>
+        </div>
+    </div>
+</div>

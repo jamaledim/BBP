@@ -1,0 +1,139 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Edit Scan Config — BBPanel{% endblock %}
+{% block head %}
+{% load static %}
+<script src="{% static 'controlpanel/js/cp.js' %}" defer></script>
+{% endblock head %}
+{% block content %}
+<div class="p-6 md:p-8" x-data="scanConfig()" x-init="initFromExisting({{ existing_config|safe }})">
+    <a href="{% url 'controlpanel:cp_index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+        </svg>
+        Back to Control Panel
+    </a>
+
+    <div class="max-w-4xl mx-auto rounded-xl border border-zinc-800 bg-zinc-900/80 p-6">
+        <h2 class="text-xl font-bold text-white mb-8 text-center">Edit Scan Configuration for {{ program.program_name }}</h2>
+
+        <div class="mb-8">
+            {% include "controlpanel/_multiselect.html" with function="multiSelect" name="scanScopes" options=program.scopes label="Select Scopes" %}
+        </div>
+
+        <div class="mb-8">
+            <h3 class="text-sm font-semibold text-white mb-4">Scan Type</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div :class="selectedScanTypes.includes('subdomain') ? 'border-emerald-500 bg-emerald-500/10' : 'border-zinc-700 bg-zinc-800/50'"
+                    class="rounded-xl border p-4 hover:border-zinc-600 transition-all duration-200 cursor-pointer relative">
+                    <div @click="selectScanType('subdomain')" class="flex-1">
+                        <h4 class="font-medium text-white text-sm">Subdomain</h4>
+                        <p class="text-xs text-zinc-500 mt-1">Subdomain enumeration</p>
+                    </div>
+                    <button x-show="selectedScanTypes.includes('subdomain')" @click.stop="removeScanType('subdomain')"
+                        class="absolute top-2 right-2 w-5 h-5 flex items-center justify-center rounded-full bg-zinc-700 text-zinc-400 hover:bg-red-500/20 hover:text-red-400 transition-colors cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </div>
+                <div :class="selectedScanTypes.includes('lives') ? 'border-emerald-500 bg-emerald-500/10' : 'border-zinc-700 bg-zinc-800/50'"
+                    class="rounded-xl border p-4 hover:border-zinc-600 transition-all duration-200 cursor-pointer relative">
+                    <div @click="selectScanType('lives')" class="flex-1">
+                        <h4 class="font-medium text-white text-sm">Lives</h4>
+                        <p class="text-xs text-zinc-500 mt-1">DNS resolution scan</p>
+                    </div>
+                    <button x-show="selectedScanTypes.includes('lives')" @click.stop="removeScanType('lives')"
+                        class="absolute top-2 right-2 w-5 h-5 flex items-center justify-center rounded-full bg-zinc-700 text-zinc-400 hover:bg-red-500/20 hover:text-red-400 transition-colors cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </div>
+                <div :class="selectedScanTypes.includes('http') ? 'border-emerald-500 bg-emerald-500/10' : 'border-zinc-700 bg-zinc-800/50'"
+                    class="rounded-xl border p-4 hover:border-zinc-600 transition-all duration-200 cursor-pointer relative">
+                    <div @click="selectScanType('http')" class="flex-1">
+                        <h4 class="font-medium text-white text-sm">HTTP</h4>
+                        <p class="text-xs text-zinc-500 mt-1">HTTP service discovery</p>
+                    </div>
+                    <button x-show="selectedScanTypes.includes('http')" @click.stop="removeScanType('http')"
+                        class="absolute top-2 right-2 w-5 h-5 flex items-center justify-center rounded-full bg-zinc-700 text-zinc-400 hover:bg-red-500/20 hover:text-red-400 transition-colors cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="scanType" x-transition class="border-t border-zinc-800 pt-6">
+            <h3 class="text-sm font-semibold text-white mb-4">Configuration Settings</h3>
+
+            <div x-show="scanType === 'subdomain'" class="space-y-5">
+                <div x-show="subdomainMode.includes('passive')">{% include "controlpanel/_multiselect.html" with function="multiSelect" name="subProviders" options=providers label="Select Providers" %}</div>
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Mode</label>
+                    <div class="flex gap-6">
+                        <label class="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" x-model="subdomainMode" value="active" class="rounded border-zinc-600 bg-zinc-700"> Active</label>
+                        <label class="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" x-model="subdomainMode" value="passive" class="rounded border-zinc-600 bg-zinc-700"> Passive</label>
+                    </div>
+                </div>
+                <div x-show="subdomainMode.includes('active')">
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Active Type</label>
+                    <div class="flex gap-6">
+                        <label class="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" value="dynamic" @click="toggleActiveType($event.target.value)" :checked="activeTypes.includes('dynamic')" class="rounded border-zinc-600 bg-zinc-700"> Dynamic</label>
+                        <label class="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><input type="checkbox" value="static" @click="toggleActiveType($event.target.value)" :checked="activeTypes.includes('static')" class="rounded border-zinc-600 bg-zinc-700"> Static</label>
+                    </div>
+                </div>
+                <div x-show="subdomainMode.includes('active')">{% include 'controlpanel/_dynamic_single_text_input.html' with xdata="single_dynamic_input" label="Active Resolvers" placeholder="Enter Resolver IP" name="activeResolvers" options=resolvers %}</div>
+            </div>
+
+            <div x-show="scanType === 'lives'" class="space-y-5">
+                <div>{% include 'controlpanel/_dynamic_single_text_input.html' with xdata="single_dynamic_input" label="Live Resolvers" placeholder="Enter Resolver IP" name="liveResolvers" options=resolvers %}</div>
+                <div>{% include "controlpanel/_counterinput.html" with config=threads_config.live name="live_threads" %}</div>
+            </div>
+
+            <div x-show="scanType === 'http'" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Ports</label>
+                    <input type="text" x-model="ports" @input="validatePortInput"
+                        :class="['block w-full h-11 rounded-lg border bg-zinc-800/50 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50', !iValidPort ? 'border-red-500' : 'border-zinc-700']"
+                        placeholder="80,443,8443">
+                    <p x-show="!iValidPort" class="mt-1 text-xs text-red-400">Comma-separated port numbers only</p>
+                </div>
+                <div>{% include "controlpanel/_counterinput.html" with config=threads_config.http name="http_threads" %}</div>
+                <div>
+                    <label class="block text-sm font-medium text-zinc-300 mb-2">Custom Headers</label>
+                    <div class="space-y-2">
+                        <template x-for="(header, index) in headers" :key="index">
+                            <div class="flex items-center gap-2">
+                                <input type="text" x-model="header.key" placeholder="Key" class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                                <input type="text" x-model="header.value" placeholder="Value" class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                                <button @click="removeHeader(index)" class="flex items-center justify-center w-10 h-10 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors shrink-0 cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" /></svg>
+                                </button>
+                            </div>
+                        </template>
+                        <button @click="addHeader()" class="inline-flex items-center gap-1.5 text-sm text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                            Add Header
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end gap-3">
+                <button @click="resetForm" class="px-5 py-2.5 rounded-lg border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors duration-150 cursor-pointer">Reset</button>
+                <button @click="submitForm" class="px-5 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer">Update Configuration</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div x-data="modalHandler()" @final-data-ready.window="initModal($event.detail)">
+    <template x-if="isDataReady">
+        {% include "controlpanel/_confirmmodal.html" %}
+    </template>
+</div>
+{% endblock content %}
+
+{% block body_Scripts %}
+<script>
+const controlPanelIndex = '{% url "controlpanel:cp_index" %}';
+const createJobUrl = '{% url "controlpanel:configure-scan" program_id=program.program_id %}';
+const programId = '{{ program.program_id }}';
+</script>
+{% endblock body_Scripts %}

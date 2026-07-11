@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Bughound
+Wants=bughound.timer
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /home/thedim/Documents/Development/BugHound/bughound.sh
+StandardOutput=append:/var/log/bughound.log
+StandardError=append:/var/log/bughound.err.log
+
+[Install]
+WantedBy=multi-user.target 

@@ -1,0 +1,28 @@
+{% extends "dashboard/base.html" %}
+{% block title %}API Documentation — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <h1 class="text-2xl font-bold text-white mb-2">API Documentation</h1>
+    <p class="text-sm text-zinc-400 mb-8">Authenticated REST API for program data retrieval</p>
+
+    <div class="space-y-4">
+        {% for ep in endpoints %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400">{{ ep.method }}</span>
+                <code class="text-sm text-zinc-200 font-mono">{{ ep.path }}</code>
+            </div>
+            <p class="text-xs text-zinc-400">{{ ep.desc }}</p>
+            {% if ep.params %}
+            <p class="text-xs text-zinc-600 mt-1">Params: <code class="text-zinc-500">{{ ep.params }}</code></p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+        <h3 class="text-sm font-semibold text-white mb-3">Authentication</h3>
+        <p class="text-xs text-zinc-400">All endpoints require a valid session cookie. Requests open in a new browser tab using your current session, or pass <code class="text-zinc-500">Cookie: sessionid=...</code> header for programmatic access.</p>
+    </div>
+</div>
+{% endblock %}

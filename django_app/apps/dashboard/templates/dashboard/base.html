@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+   <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>{% block title %}BBPanel{% endblock %}</title>
+
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+      {% block head %}{% endblock %}
+      <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/focus@3.x.x/dist/cdn.min.js"></script>
+      <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+      <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+      <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+      {% load static %}
+      <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+      <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32x32.png' %}">
+      <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/favicon-16x16.png' %}">
+   </head>
+   <body
+      x-data="{ loading: true }"
+      x-init="window.addEventListener('load', () => loading = false)"
+      class="bg-zinc-950 text-zinc-100 font-sans"
+      style="font-family: 'Inter', sans-serif"
+   >
+      <div class="flex min-h-screen">
+         {% if user.is_authenticated %}
+            {% include 'dashboard/_sidebar.html' %}
+         {% endif %}
+
+         <main
+            class="flex flex-col flex-1 min-h-screen {% if user.is_authenticated %}md:ml-64{% endif %} overflow-x-hidden"
+            id="main-content"
+         >
+            <div
+               x-show="loading"
+               x-transition.opacity.duration.300ms
+               class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950 flex-col gap-4 p-8"
+            >
+               <div class="flex flex-col items-center gap-6 w-full max-w-md">
+                  <div class="h-7 w-3/4 animate-pulse rounded-lg bg-zinc-800">&nbsp;</div>
+                  <div class="h-4 w-full animate-pulse rounded-lg bg-zinc-800/60">&nbsp;</div>
+                  <div class="h-4 w-5/6 animate-pulse rounded-lg bg-zinc-800/60">&nbsp;</div>
+                  <div class="h-32 w-full animate-pulse rounded-xl bg-zinc-800/40">&nbsp;</div>
+                  <div class="h-4 w-2/3 animate-pulse rounded-lg bg-zinc-800/50">&nbsp;</div>
+               </div>
+            </div>
+
+            <div x-show="!loading" x-transition.duration.300ms class="w-full">
+               {% block content %}{% endblock %}
+            </div>
+         </main>
+      </div>
+
+      <div
+         x-data="{ show: false }"
+         x-init="window.addEventListener('scroll', () => { show = window.scrollY > 200 })"
+      >
+         <button
+            x-show="show"
+            @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            class="fixed bottom-6 right-6 z-40 flex items-center justify-center w-10 h-10 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-emerald-400 hover:border-emerald-500/50 shadow-lg transition-all duration-200 cursor-pointer"
+            x-transition.opacity.duration.200ms
+            aria-label="Scroll to top"
+         >
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+               <path fill-rule="evenodd" d="M9.47 6.47a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 1 1-1.06 1.06L10 8.06l-3.72 3.72a.75.75 0 0 1-1.06-1.06l4.25-4.25Z" clip-rule="evenodd" />
+            </svg>
+         </button>
+      </div>
+
+      {% include 'dashboard/_toast.html' %}
+
+      <script>
+         function dispatchNotify(variant, title, message) {
+            window.dispatchEvent(new CustomEvent('notify', {
+              detail: { variant, title, message }
+            }));
+         }
+         function formatLocalTime(iso, options) {
+            try {
+               return new Date(iso).toLocaleString(undefined, options);
+            } catch { return iso; }
+         }
+         document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.local-time').forEach(el => {
+               const dt = el.getAttribute('datetime');
+               if (dt) el.textContent = formatLocalTime(dt);
+            });
+            document.querySelectorAll('.local-date').forEach(el => {
+               const dt = el.getAttribute('datetime');
+               if (dt) el.textContent = formatLocalTime(dt, { dateStyle: 'medium' });
+            });
+            const serverClock = document.getElementById('server-clock');
+            if (serverClock) {
+               const update = () => serverClock.textContent = new Date().toLocaleString();
+               update();
+               setInterval(update, 1000);
+            }
+         });
+      </script>
+      {% block body_Scripts %}{% endblock %}
+   </body>
+</html>

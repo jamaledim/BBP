@@ -1,0 +1,18 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-screen px-4">
+    <div class="text-center">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-emerald-500/10 text-emerald-400 mb-6">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-10">
+                <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 0 1 .359.852L12.982 9.75h7.268a.75.75 0 0 1 .548 1.262l-10.5 11.25a.75.75 0 0 1-1.272-.71l1.992-7.302H3.75a.75.75 0 0 1-.548-1.262l10.5-11.25a.75.75 0 0 1 .913-.143Z" clip-rule="evenodd" />
+            </svg>
+        </div>
+        <h1 class="text-3xl font-bold text-white">BBPanel</h1>
+        <p class="text-sm text-zinc-400 mt-2">Bug Bounty Management Platform</p>
+        <a href="{% url 'authentication:login' %}" class="inline-flex items-center mt-6 px-5 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150">
+            Sign in
+        </a>
+    </div>
+</div>
+{% endblock content %}

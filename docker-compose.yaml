@@ -1,0 +1,114 @@
+services:
+  db:
+   image: postgres:17
+   container_name: bbpanel-db
+   restart: always
+   ports:
+    - "5432"
+   volumes:
+    - postgres_data:/var/lib/postgresql/data
+   env_file:
+     - .env
+   networks:
+     - internal
+
+  backend:
+    build:
+     context: .
+     dockerfile: Dockerfile.django
+     tags: 
+      - bbpanel-backend:latest
+    container_name: bbpanel-backend
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    ports:
+      - "8000"
+    volumes:
+      - static_files:/app/django_app/staticfiles
+      - media_files:/app/media
+    env_file:
+      - .env
+    depends_on:
+      - db
+    networks:
+      - internal
+  nginx-reverse_proxy:
+    image: nginx:latest
+    container_name: bbpanel-reverse_proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - static_files:/static:ro
+      - media_files:/app/media
+      - /etc/ssl/certs-bbpanel:/etc/ssl/certs-bbpanel
+      - ./separated_statics:/separated_statics:ro
+    depends_on:
+      - backend
+    networks:
+     - internal
+
+  watch-mongo:
+    image: mongo:latest
+    container_name: watch-mongo
+    ports:
+      - "27017"
+    volumes:
+      - watchtower_data:/data/db
+      - watchtower_config:/data/configdb
+    networks:
+     - internal
+    env_file:
+      - .env
+
+  bbpanel-tasks-redis:
+    image: redis:latest
+    container_name: bbpanel-redis
+    restart: always
+    ports:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    networks:
+     - internal
+    env_file:
+      - .env
+  
+  bbpanel-celery:
+    build:
+      context: .
+      dockerfile: Dockerfile.celery
+    command: worker
+    container_name: bbpanel-celery
+    volumes:
+      - static_files:/app/static
+      - media_files:/app/media
+    env_file:
+      - .env
+    depends_on:
+      - backend
+      - bbpanel-tasks-redis
+    networks:
+      - internal
+     
+volumes:
+ postgres_data:
+ static_files:
+ media_files:
+ watchtower_data:
+    name: watchtower_data
+    driver: local
+ watchtower_config:
+    name: watchtower_config
+    driver: local
+ redis_data:
+    name: bbpanel_redis_data
+    driver: local
+
+networks:
+  internal:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: bbpanel-net

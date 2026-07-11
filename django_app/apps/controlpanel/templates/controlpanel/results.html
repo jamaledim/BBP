@@ -1,0 +1,123 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Results — {{ program.program_name|capfirst }}{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-5xl mx-auto">
+    <a href="{% url 'controlpanel:cp_index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Control Panel
+    </a>
+
+    <div class="flex items-center gap-4 mb-8">
+        <img class="w-12 h-12 rounded-full ring-2 ring-zinc-700" src="{{ program.url.icon_url }}" alt="logo">
+        <div>
+            <h1 class="text-2xl font-bold text-white">{{ program.program_name|capfirst }}</h1>
+            <p class="text-sm text-zinc-400">Scan Results Overview</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <a href="{% url 'controlpanel:data_detail' program.program_id 'subdomains' %}" class="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 hover:border-emerald-500/40 transition-all duration-200 no-underline">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Subdomains</p>
+            <p class="text-3xl font-bold text-white mt-1">{{ subdomain_count }}</p>
+        </a>
+        <a href="{% url 'controlpanel:data_detail' program.program_id 'lives' %}" class="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 hover:border-emerald-500/40 transition-all duration-200 no-underline">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Live Hosts</p>
+            <p class="text-3xl font-bold text-white mt-1">{{ live_count }}</p>
+        </a>
+        <a href="{% url 'controlpanel:data_detail' program.program_id 'http' %}" class="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 hover:border-emerald-500/40 transition-all duration-200 no-underline">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">HTTP Services</p>
+            <p class="text-3xl font-bold text-white mt-1">{{ http_count }}</p>
+        </a>
+        <a href="{% url 'controlpanel:job_detail' program.program_id %}" class="cursor-pointer rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 hover:border-purple-500/40 transition-all duration-200 no-underline">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Jobs</p>
+            <div class="flex items-center gap-3 mt-1">
+                <span class="text-3xl font-bold text-emerald-400">{{ completed_jobs }}</span>
+                <span class="text-zinc-500">/</span>
+                <span class="text-3xl font-bold text-red-400">{{ failed_jobs }}</span>
+            </div>
+            <p class="text-[10px] text-zinc-500 mt-1">success / failed</p>
+        </a>
+    </div>
+
+    {% if provider_counts %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 mb-8">
+        <h3 class="text-sm font-semibold text-white mb-4">Subdomains by Provider</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {% for provider, count in provider_counts.items %}
+            <div class="rounded-lg bg-zinc-800/50 p-3 text-center">
+                <p class="text-xs text-zinc-500 uppercase">{{ provider }}</p>
+                <p class="text-xl font-bold text-white mt-1">{{ count }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        {% if recent_lives %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+            <a href="{% url 'controlpanel:data_detail' program.program_id 'lives' %}?fresh=1" class="no-underline">
+                <h3 class="text-sm font-semibold text-white mb-3 hover:text-emerald-400 transition-colors">Recent Lives (24h) ↗</h3>
+            </a>
+            <div class="space-y-1.5">
+                {% for svc in recent_lives %}
+                <a href="{% url 'controlpanel:data_detail' program.program_id 'lives' %}?search={{ svc.subdomain|urlencode }}" class="flex items-center justify-between rounded-lg bg-zinc-800/50 px-3 py-2 text-xs hover:bg-zinc-700/50 transition-colors no-underline">
+                    <span class="text-zinc-300 font-mono truncate">{{ svc.subdomain }}</span>
+                    <span class="text-zinc-500 shrink-0 ml-2 text-[10px]">{{ svc.ips|first|default:"" }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if recent_http %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+            <a href="{% url 'controlpanel:data_detail' program.program_id 'http' %}?fresh=1" class="no-underline">
+                <h3 class="text-sm font-semibold text-white mb-3 hover:text-emerald-400 transition-colors">Recent HTTP Services ↗</h3>
+            </a>
+            <div class="space-y-1.5">
+                {% for svc in recent_http %}
+                <a href="{% url 'controlpanel:data_detail' program.program_id 'http' %}?search={{ svc.subdomain|urlencode }}" class="flex items-center justify-between rounded-lg bg-zinc-800/50 px-3 py-2 text-xs hover:bg-zinc-700/50 transition-colors no-underline">
+                    <span class="text-zinc-300 font-mono truncate">{{ svc.subdomain }}</span>
+                    <span class="text-emerald-400 shrink-0 ml-2">{{ svc.status_code }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if jobs %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+        <h3 class="text-sm font-semibold text-white mb-3">Recent Jobs</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead>
+                    <tr class="border-b border-zinc-800 text-zinc-500">
+                        <th class="py-2 pr-3 font-medium">Type</th>
+                        <th class="py-2 pr-3 font-medium">Status</th>
+                        <th class="py-2 pr-3 font-medium">Step</th>
+                        <th class="py-2 pr-3 font-medium">Trigger</th>
+                        <th class="py-2 font-medium">Time</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800">
+                    {% for job in jobs %}
+                    <tr>
+                        <td class="py-2 pr-3 text-zinc-300">{{ job.scan_type }}</td>
+                        <td class="py-2 pr-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium {% if job.status == 'success' %}bg-emerald-500/10 text-emerald-400{% elif job.status == 'failed' %}bg-red-500/10 text-red-400{% elif job.status == 'running' %}bg-sky-500/10 text-sky-400{% else %}bg-amber-500/10 text-amber-400{% endif %}">{{ job.status }}</span>
+                        </td>
+                        <td class="py-2 pr-3 text-zinc-500">{{ job.current_step|default:"—" }}</td>
+                        <td class="py-2 pr-3 text-zinc-500">{{ job.triggered_by }}</td>
+                        <td class="py-2 text-zinc-600"><time class="local-time" datetime="{{ job.created_at|date:'c' }}">{{ job.created_at|date:"M d, H:i" }}</time></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

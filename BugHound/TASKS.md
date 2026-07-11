@@ -1,0 +1,4 @@
+- Discord
+- Dockerfile
+- API
+- CLI

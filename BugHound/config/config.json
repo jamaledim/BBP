@@ -1,0 +1,33 @@
+{
+    "log_level": "DEBUG",
+    "mode": "api",
+    "watch_cdp": true,
+    "notification": {
+        "notify": true,
+        "telegram_token": "8042994199:AAFKbSYNwH1ckfasacOylfF2Sx6Nao6jUzs",
+        "telegram_chat_id": "-1002428166279",
+        "discord_web_hooks": []
+    },
+    "database": {
+        "db_name": "bughound",
+        "db_host": "127.0.0.1",
+        "db_port": 27019,
+        "db_username": "",
+        "db_password": ""
+    },
+    "hackerone": {
+        "watch_hackerone": false,
+        "hackerone_username": "bugbandit",
+        "hackerone_token": "yuFFWe0UP+R1/JpbGvhRmjs0FO7Cs3/wzykilxXP9sc="
+    },
+    "bugcrowd": {
+        "watch_bugcrowd": true
+    },
+    "intigriti": {
+        "watch_intigriti": false,
+        "intigriti_token": "9549A379350390E5CD76DC6EE10294C06EEAAC9EED2314DEDC8A5AF68302CF05-1"
+    },
+    "yeswehack": {
+        "watch_yeswehack": true
+    }
+}

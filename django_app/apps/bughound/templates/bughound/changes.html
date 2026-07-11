@@ -1,0 +1,86 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Recent Changes — BugHound{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'bughound:index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to BugHound
+    </a>
+
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-white">Recent Program Changes</h1>
+        <span class="text-sm text-zinc-500">Last fetch: {{ last_fetch }}</span>
+    </div>
+
+    {% if changes %}
+    <div class="space-y-3">
+        {% for change in changes %}
+        <a href="{% url 'bughound:change_detail' change.id %}" class="block rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 hover:border-zinc-700 hover:bg-zinc-900 transition-all duration-200 no-underline">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0
+                        {% if change.platform == 'hackerone' %}bg-sky-500/10 text-sky-400
+                        {% elif change.platform == 'bugcrowd' %}bg-orange-500/10 text-orange-400
+                        {% elif change.platform == 'intigriti' %}bg-purple-500/10 text-purple-400
+                        {% else %}bg-amber-500/10 text-amber-400{% endif %}">
+                        {{ change.platform }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0
+                        {% if change.change_type == 'newProgram' %}bg-emerald-500/10 text-emerald-400
+                        {% elif change.change_type == 'newAsset' %}bg-sky-500/10 text-sky-400
+                        {% elif change.change_type == 'state' %}bg-amber-500/10 text-amber-400
+                        {% elif change.change_type == 'type' %}bg-purple-500/10 text-purple-400
+                        {% else %}bg-zinc-500/10 text-zinc-400{% endif %}">
+                        {{ change.change_type }}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-white truncate">{{ change.program_name }}</p>
+                        <p class="text-xs text-zinc-500 mt-0.5">
+                            {% if change.change_type == 'newAsset' %}
+                                New asset: {{ change.details.asset_identifier|default:"—" }}
+                            {% elif change.change_type == 'assetChange' %}
+                                {{ change.details.field_name|default:"field" }}:
+                                <span class="text-zinc-400">{{ change.details.old_value|default:"—" }}</span> →
+                                <span class="text-zinc-200">{{ change.details.new_value|default:"—" }}</span>
+                            {% elif change.change_type == 'state' %}
+                                State: <span class="text-zinc-400">{{ change.details.old_value|default:"—" }}</span> →
+                                <span class="text-zinc-200">{{ change.details.new_value|default:"—" }}</span>
+                            {% elif change.change_type == 'type' %}
+                                Type: <span class="text-zinc-400">{{ change.details.old_value|default:"—" }}</span> →
+                                <span class="text-zinc-200">{{ change.details.new_value|default:"—" }}</span>
+                            {% elif change.change_type == 'newProgram' %}
+                                New program — {{ change.details.list_of_assets|length|default:0 }} assets
+                            {% else %}
+                                {{ change.details|default:"—" }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                <time class="text-xs text-zinc-600 shrink-0 local-time" datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|date:"M d, H:i" }}</time>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="flex items-center justify-between mt-6">
+        <span class="text-xs text-zinc-500">Page {{ page }} of {{ total_pages }} · {{ total }} changes</span>
+        <div class="flex items-center gap-2">
+            {% if page > 1 %}
+            <a href="?page=1" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors">First</a>
+            <a href="?page={{ page|add:'-1' }}" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors">Prev</a>
+            {% endif %}
+            {% if page < total_pages %}
+            <a href="?page={{ page|add:'1' }}" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors">Next</a>
+            <a href="?page={{ total_pages }}" class="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors">Last</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center">
+        <p class="text-zinc-500">No changes recorded yet. Run a fetch to detect program changes.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

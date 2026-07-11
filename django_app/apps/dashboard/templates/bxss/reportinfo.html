@@ -1,0 +1,105 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Report Details — BBPanel{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'dashboard:inbox' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+        </svg>
+        Back to reports
+    </a>
+
+    <h1 class="text-2xl font-bold text-white mb-8">Report Details</h1>
+
+    <div class="space-y-5">
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Origin</p>
+            <a href="{{ report.origin }}" class="text-sm text-sky-400 hover:underline break-all">{{ report.origin }}</a>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">IP Address</p>
+            <p class="text-sm text-zinc-200">{{ report.requesterIp }}</p>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Target URL</p>
+            <p class="text-sm text-zinc-200 break-all">{{ report.targetUrl }}</p>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">User Agent</p>
+            <p class="text-sm text-zinc-200 break-all">{{ report.useragent }}</p>
+        </div>
+
+        {% if report.xForwardedFor %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">X-Forwarded-For</p>
+            <p class="text-sm text-zinc-200">{{ report.xForwardedFor }}</p>
+        </div>
+        {% endif %}
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Cookies</p>
+            {% if formatted_cookies %}
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_cookies }}</code></pre>
+            {% else %}
+            <p class="text-sm text-zinc-600">No Readable Cookies</p>
+            {% endif %}
+        </div>
+
+        {% if formatted_localStorage %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Local Storage</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_localStorage }}</code></pre>
+        </div>
+        {% endif %}
+
+        {% if formatted_sessionStorage %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Session Storage</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_sessionStorage }}</code></pre>
+        </div>
+        {% endif %}
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3">Screenshot</p>
+            <img src="{{ report.screenshot }}" alt="Screenshot" class="rounded-lg border border-zinc-700 shadow-lg max-w-full" />
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">DOM</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm max-h-96 overflow-y-auto"><code class="language-html">{{ report.domContent|escape }}</code></pre>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Timestamps</p>
+            <div class="flex gap-6 text-sm">
+                <div>
+                    <span class="text-zinc-500">Report:</span>
+                    <span class="text-zinc-300 ml-1"><time class="local-time" datetime="{{ timestamp_iso }}">{{ timestamp }}</time></span>
+                </div>
+                <div>
+                    <span class="text-zinc-500">Browser:</span>
+                    <span class="text-zinc-300 ml-1"><time class="local-time" datetime="{{ browsertime_iso }}">{{ browsertime }}</time></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-html.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      Prism.highlightAll();
+    });
+</script>
+{% endblock content %}

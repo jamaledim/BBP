@@ -1,0 +1,10 @@
+# Ignore
+Dockerfile
+docker-compose.yaml
+.dockerignore
+.gitignore
+README.md
+.git/
+
+# Don't ignore
+!requirements.txt

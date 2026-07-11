@@ -1,0 +1,86 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Webhook Log Details — BBPanel{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'dashboard:logs' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+        </svg>
+        Back to hits
+    </a>
+
+    <h1 class="text-2xl font-bold text-white mb-8">Log Details</h1>
+
+    <div class="space-y-5">
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">IP</p>
+            <p class="text-sm text-zinc-200">{{ log.requestIp }}</p>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Request Method</p>
+            <p class="text-sm text-zinc-200">{{ log.requestMethod }}</p>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Requested URL</p>
+            <p class="text-sm text-zinc-200 break-all">{{ log.requestedUrl }}</p>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">User Agent</p>
+            <p class="text-sm text-zinc-200 break-all">{{ log.userAgent }}</p>
+        </div>
+
+        {% if formatted_querryStrings %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Query Strings</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_querryStrings }}</code></pre>
+        </div>
+        {% endif %}
+
+        {% if formatted_cookies %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Cookies</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_cookies }}</code></pre>
+        </div>
+        {% endif %}
+
+        {% if formatted_body %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Request Body</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm"><code class="language-json">{{ formatted_body }}</code></pre>
+        </div>
+        {% endif %}
+
+        {% if log.referer %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Referer</p>
+            <p class="text-sm text-zinc-200 break-all">{{ log.referer }}</p>
+        </div>
+        {% endif %}
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Full HTTP Request</p>
+            <pre class="!bg-zinc-900/80 p-3 rounded-lg overflow-x-auto text-sm max-h-96 overflow-y-auto"><code class="language-http">{{ log.rawHTTPRequest }}</code></pre>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-1">Timestamp</p>
+            <p class="text-sm text-zinc-300"><time class="local-time" datetime="{{ log.timestamp|date:'c' }}">{{ log.timestamp }}</time></p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-http.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-json.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      Prism.highlightAll();
+    });
+</script>
+{% endblock content %}

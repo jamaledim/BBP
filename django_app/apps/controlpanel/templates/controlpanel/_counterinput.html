@@ -1,0 +1,15 @@
+<div x-data="counterInput({{ config }}, '{{ name }}')" x-init="saveCurrentVal()" class="flex flex-col gap-1.5">
+    <label class="text-sm font-medium text-zinc-300 pl-1">{{ name|cut:"_"|title }}</label>
+    <div class="flex items-center">
+        <button @click="currentVal = Math.max(minVal, currentVal - incrementAmount); saveCurrentVal()"
+            class="h-10 w-10 flex items-center justify-center rounded-l-lg border border-zinc-700 bg-zinc-800/50 text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15"/></svg>
+        </button>
+        <input x-model="currentVal.toFixed(decimalPoints)" type="text" readonly
+            class="h-10 w-16 border-y border-zinc-700 bg-zinc-800/50 text-center text-sm text-zinc-100 focus:outline-none">
+        <button @click="currentVal = Math.min(maxVal, currentVal + incrementAmount); saveCurrentVal()"
+            class="h-10 w-10 flex items-center justify-center rounded-r-lg border border-zinc-700 bg-zinc-800/50 text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        </button>
+    </div>
+</div>

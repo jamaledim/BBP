@@ -1,0 +1,39 @@
+<div x-data="fetchModal()" x-init="init()" x-show="showModal" x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" @click.self="showModal = false">
+    <div class="w-full max-w-sm rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Run BugHound Fetch</h2>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-zinc-300 mb-2">Job Type</label>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors" :class="jobType === 'once' ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-zinc-800/50 border border-zinc-700'">
+                        <input type="radio" x-model="jobType" value="once" class="text-emerald-500 border-zinc-600 bg-zinc-700">
+                        <div>
+                            <span class="text-sm font-medium text-white">One-Time</span>
+                            <p class="text-xs text-zinc-500">Run immediately, no repeat</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors" :class="jobType === 'recurring' ? 'bg-emerald-500/10 border border-emerald-500/30' : 'bg-zinc-800/50 border border-zinc-700'">
+                        <input type="radio" x-model="jobType" value="recurring" class="text-emerald-500 border-zinc-600 bg-zinc-700">
+                        <div>
+                            <span class="text-sm font-medium text-white">Recurring</span>
+                            <p class="text-xs text-zinc-500">Repeat on schedule</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            <div x-show="jobType === 'recurring'">
+                <label class="block text-sm font-medium text-zinc-300 mb-1.5">Repeat Every</label>
+                <select x-model="intervalHours" class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                    <option value="6">6 hours</option><option value="12">12 hours</option>
+                    <option value="24">24 hours</option><option value="48">48 hours</option>
+                    <option value="168">1 week</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button @click="showModal = false" class="px-4 py-2.5 rounded-lg border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer">Cancel</button>
+                <button @click="run()" class="px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors cursor-pointer">Start Fetch</button>
+            </div>
+        </div>
+    </div>
+</div>

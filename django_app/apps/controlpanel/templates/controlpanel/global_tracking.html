@@ -1,0 +1,199 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Job Tracking — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-7xl mx-auto" x-data="trackingPage()">
+    <a href="{% url 'dashboard:dashboard' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Dashboard
+    </a>
+
+    <h1 class="text-2xl font-bold text-white mb-2">Global Job Tracking</h1>
+    <p class="text-sm text-zinc-400 mb-8">
+        <span x-text="counts.scan"></span> scan jobs · <span x-text="counts.bh"></span> BugHound fetches · <span x-text="counts.recurring"></span> recurring
+    </p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div>
+            <h2 class="text-lg font-semibold text-white mb-4">Scan Jobs</h2>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden">
+                <table class="w-full text-xs text-left">
+                    <thead><tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Program</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Type</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Status</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Time</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-zinc-800">
+                        <template x-for="job in scanJobs" :key="job.scan_id">
+                            <tr class="hover:bg-zinc-800/30 transition-colors cursor-pointer" @click="window.location='/cp/results/'+job.program_id+'/jobs/'">
+                                <td class="px-3 py-2 text-zinc-300 truncate max-w-[120px]" x-text="job.program_display"></td>
+                                <td class="px-3 py-2 text-zinc-400" x-text="job.scan_type"></td>
+                                <td class="px-3 py-2">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium" :class="{'bg-emerald-500/10 text-emerald-400': job.status==='success','bg-red-500/10 text-red-400': job.status==='failed','bg-sky-500/10 text-sky-400': job.status==='running','bg-amber-500/10 text-amber-400': job.status==='queued'}" x-text="job.status"></span>
+                                </td>
+                                <td class="px-3 py-2 text-zinc-600" x-text="new Date(job.created_at).toLocaleString()"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="scanJobs.length === 0"><td colspan="4" class="px-3 py-8 text-center text-zinc-500">No scan jobs.</td></tr>
+                    </tbody>
+                </table>
+                <div x-show="scanHasMore" class="border-t border-zinc-800 px-4 py-2.5 text-center">
+                    <button @click="loadMore('scan')" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer">Load More</button>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-lg font-semibold text-white mb-4">BugHound Fetches</h2>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden">
+                <table class="w-full text-xs text-left">
+                    <thead><tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Status</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Summary</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Time</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-zinc-800">
+                        <template x-for="log in bhLogs" :key="log.id">
+                            <tr class="hover:bg-zinc-800/30 transition-colors cursor-pointer" @click="window.location='/bughound/logs/'">
+                                <td class="px-3 py-2">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium" :class="{'bg-emerald-500/10 text-emerald-400': log.status==='success','bg-red-500/10 text-red-400': log.status==='failed','bg-sky-500/10 text-sky-400': log.status==='running','bg-amber-500/10 text-amber-400': log.status==='queued'}" x-text="log.status"></span>
+                                </td>
+                                <td class="px-3 py-2 text-zinc-400 text-[11px] truncate max-w-[200px]" x-text="log.job_summary"></td>
+                                <td class="px-3 py-2 text-zinc-600" x-text="new Date(log.created_at).toLocaleString()"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="bhLogs.length === 0"><td colspan="3" class="px-3 py-8 text-center text-zinc-500">No fetches yet.</td></tr>
+                    </tbody>
+                </table>
+                <div x-show="bhHasMore" class="border-t border-zinc-800 px-4 py-2.5 text-center">
+                    <button @click="loadMore('bh')" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer">Load More</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if recurring_tasks %}
+    <h2 class="text-lg font-semibold text-white mb-4">Recurring Tasks</h2>
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden mb-8">
+        <table class="w-full text-xs text-left">
+            <thead><tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                <th class="px-4 py-3 uppercase tracking-wider">Name</th>
+                <th class="px-4 py-3 uppercase tracking-wider">Task</th>
+                <th class="px-4 py-3 uppercase tracking-wider">Interval</th>
+                <th class="px-4 py-3 uppercase tracking-wider">Last Run</th>
+                <th class="px-4 py-3 uppercase tracking-wider">Next Run</th>
+                <th class="px-4 py-3 uppercase tracking-wider">Enabled</th>
+                <th class="px-4 py-3 uppercase tracking-wider w-10"></th>
+            </tr></thead>
+            <tbody class="divide-y divide-zinc-800">
+                {% for task in recurring_tasks %}
+                <tr class="hover:bg-zinc-800/30 transition-colors group">
+                    <td class="px-4 py-2.5 text-zinc-300">{{ task.name|truncatechars:40 }}</td>
+                    <td class="px-4 py-2.5 text-zinc-400 text-[11px]">{{ task.task }}</td>
+                    <td class="px-4 py-2.5 text-zinc-400">{{ task.interval }}</td>
+                    <td class="px-4 py-2.5 text-zinc-600"><time class="local-time" datetime="{{ task.last_run_at|date:'c' }}">{{ task.last_run_at|default:"—" }}</time></td>
+                    <td class="px-4 py-2.5 text-zinc-600" x-data="{ nextRun: '{{ task.next_run_at|date:'c'|default:'' }}' }">
+                        <span x-show="nextRun" x-text="relativeTime(nextRun)"></span>
+                        <span x-show="!nextRun" class="text-zinc-500">—</span>
+                    </td>
+                    <td class="px-4 py-2.5">{% if task.enabled %}<span class="text-emerald-400">●</span>{% else %}<span class="text-zinc-600">●</span>{% endif %}</td>
+                    <td class="px-2 py-2.5">
+                        <button @click="window.dispatchEvent(new CustomEvent('open-delete-modal', {detail: {name: '{{ task.raw_name|escapejs }}', display: '{{ task.name|escapejs }}'}}))"
+                            class="opacity-0 group-hover:opacity-100 p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-zinc-700 transition-all cursor-pointer" title="Remove">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3.5"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% include "controlpanel/_delete_modal.html" %}
+</div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function relativeTime(iso) {
+    if (!iso) return '';
+    var now = new Date();
+    var date = new Date(iso);
+    var diffMs = date - now;
+    var diffSec = Math.round(diffMs / 1000);
+    var absSec = Math.abs(diffSec);
+    var isPast = diffSec < 0;
+
+    if (absSec < 60) return isPast ? 'just now' : 'in less than a minute';
+    if (absSec < 3600) {
+        var m = Math.floor(absSec / 60);
+        return isPast ? m + 'm ago' : 'in ' + m + 'm';
+    }
+    if (absSec < 86400) {
+        var h = Math.floor(absSec / 3600);
+        return isPast ? h + 'h ago' : 'in ' + h + 'h';
+    }
+    if (absSec < 172800) return isPast ? 'yesterday' : 'tomorrow';
+    var d = Math.floor(absSec / 86400);
+    return isPast ? d + ' days ago' : 'in ' + d + ' days';
+}
+
+function trackingPage() {
+    return {
+        scanJobs: [],
+        bhLogs: [],
+        counts: {scan: 0, bh: 0, recurring: {{ recurring_tasks|length }}},
+        scanPage: 1, bhPage: 1,
+        scanHasMore: true, bhHasMore: true,
+
+        init() {
+            this.loadMore('scan');
+            this.loadMore('bh');
+            this.loadCounts();
+        },
+
+        async loadCounts() {
+            try { const r = await fetch('/cp/tracking?format=json&type=counts'); if (r.ok) { const d = await r.json(); this.counts.scan = d.scan; this.counts.bh = d.bh; } } catch(e) {}
+        },
+
+        async loadMore(type) {
+            if (type === 'scan' && !this.scanHasMore) return;
+            if (type === 'bh' && !this.bhHasMore) return;
+            try {
+                const page = type === 'scan' ? this.scanPage : this.bhPage;
+                const r = await fetch(`/cp/tracking?format=json&type=${type}&page=${page}`);
+                if (!r.ok) return;
+                const data = await r.json();
+                if (type === 'scan') {
+                    if (data.length === 0) { this.scanHasMore = false; return; }
+                    this.scanJobs = [...this.scanJobs, ...data];
+                    this.scanPage++;
+                    if (data.length < 15) this.scanHasMore = false;
+                } else {
+                    if (data.length === 0) { this.bhHasMore = false; return; }
+                    this.bhLogs = [...this.bhLogs, ...data];
+                    this.bhPage++;
+                    if (data.length < 10) this.bhHasMore = false;
+                }
+            } catch(e) {}
+        }
+    };
+}
+
+function deleteModal() {
+    return {
+        show: false, taskName: '', displayName: '',
+        init() { window.addEventListener('open-delete-modal', (e) => { this.taskName=e.detail.name; this.displayName=e.detail.display; this.show=true; }); },
+        async confirm() {
+            try {
+                const resp = await fetch('/cp/tracking/delete', { method: 'POST', headers: {'Content-Type':'application/json','X-CSRFTOKEN':document.cookie.split('csrftoken=')[1]?.split(';')[0]||''}, body: JSON.stringify({name: this.taskName}) });
+                const data = await resp.json(); this.show = false;
+                if (resp.ok) { dispatchNotify('success','Removed',data.message); setTimeout(()=>location.reload(),1000); }
+                else dispatchNotify('danger','Error',data.message);
+            } catch(e) { dispatchNotify('danger','Error',e.message); }
+        }
+    };
+}
+</script>
+{% endblock %}

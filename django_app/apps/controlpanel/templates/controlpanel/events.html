@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Events — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'dashboard:dashboard' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Dashboard
+    </a>
+
+    <h1 class="text-2xl font-bold text-white mb-2">Recent Events</h1>
+    <p class="text-sm text-zinc-400 mb-8">Global event feed across all sources</p>
+
+    <div class="space-y-3">
+        {% for event in events %}
+        {% if event.url %}
+        <a href="{{ event.url }}" class="block rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 hover:border-zinc-700 hover:bg-zinc-900 transition-all duration-200">
+        {% else %}
+        <div class="block rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+        {% endif %}
+            <div class="flex items-start gap-3">
+                <span class="shrink-0 mt-1.5 flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full opacity-75 {{ event.icon }}"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 {{ event.icon }}"></span>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                        <p class="text-xs text-zinc-500">{{ event.timestamp|date:"M d, H:i" }}</p>
+                        <span class="text-[10px] uppercase tracking-wider text-zinc-600">{{ event.type }}</span>
+                    </div>
+                    <p class="text-sm font-medium text-white truncate">{{ event.title }}</p>
+                    <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ event.description }}</p>
+                </div>
+            </div>
+        {% if event.url %}
+        </a>
+        {% else %}
+        </div>
+        {% endif %}
+        {% empty %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-8 text-center">
+            <p class="text-zinc-500">No events yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

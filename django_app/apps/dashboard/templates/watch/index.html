@@ -1,0 +1,52 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Watch Tower — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8">
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Watch Tower</h1>
+            <p class="text-sm text-zinc-400 mt-1">Manage bug bounty programs and assets</p>
+        </div>
+        <a href="{% url 'dashboard:watch_create_program' %}"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+            </svg>
+            New Program
+        </a>
+    </div>
+
+    {% if programs %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for name, details in programs.items %}
+        <a href="{% url 'dashboard:watch_program_view' details.program_name %}" class="group">
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 hover:border-emerald-500/40 hover:bg-zinc-900 transition-all duration-200 cursor-pointer">
+                <div class="flex flex-col items-center text-center">
+                    <img class="w-14 h-14 rounded-full mb-4 ring-2 ring-zinc-700 group-hover:ring-emerald-500/50 transition-all" src="{{ details.url.icon_url }}" alt="Logo" />
+                    <h3 class="text-lg font-bold text-white group-hover:text-emerald-400 transition-colors">{{ name|capfirst }}</h3>
+                </div>
+                <div class="mt-5 space-y-2">
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-zinc-400">In-Scope</span>
+                        <span class="text-white font-semibold">{{ details.scopes|length }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-zinc-500">Out-of-Scope</span>
+                        <span class="text-zinc-400 font-semibold">{{ details.ooscopes|length }}</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="flex flex-col items-center justify-center py-20 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-12 text-zinc-700 mb-4">
+            <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 9a.75.75 0 0 0-1.5 0v2.25H9a.75.75 0 0 0 0 1.5h2.25V15a.75.75 0 0 0 1.5 0v-2.25H15a.75.75 0 0 0 0-1.5h-2.25V9Z" clip-rule="evenodd" />
+        </svg>
+        <h2 class="text-lg text-zinc-400 font-medium">No active programs</h2>
+        <p class="text-sm text-zinc-500 mt-1">Create a program to start monitoring assets</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

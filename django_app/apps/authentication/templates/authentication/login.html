@@ -1,0 +1,51 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Login — BBPanel{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-screen px-4">
+    <div class="w-full max-w-sm">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-7">
+                    <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 0 1 .359.852L12.982 9.75h7.268a.75.75 0 0 1 .548 1.262l-10.5 11.25a.75.75 0 0 1-1.272-.71l1.992-7.302H3.75a.75.75 0 0 1-.548-1.262l10.5-11.25a.75.75 0 0 1 .913-.143Z" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <h1 class="text-2xl font-bold text-white mt-4">Welcome back</h1>
+            <p class="text-sm text-zinc-400 mt-1">Sign in to your account</p>
+        </div>
+
+        <form method="POST" class="rounded-xl border border-zinc-800 bg-zinc-900/80 backdrop-blur-sm p-6 space-y-4" x-data="{ showPassword: false }">
+            {% csrf_token %}
+            <div>
+                <label for="username" class="block text-sm font-medium text-zinc-300 mb-1.5">Username</label>
+                <input type="text" id="username" name="username" required
+                    class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500"
+                    placeholder="Enter your username">
+            </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-zinc-300 mb-1.5">Password</label>
+                <div class="relative">
+                    <input :type="showPassword ? 'text' : 'password'" id="password" name="password" required
+                        class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500"
+                        placeholder="Enter your password">
+                    <button type="button" @click="showPassword = !showPassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+                        <svg x-show="!showPassword" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                            <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/>
+                            <path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" clip-rule="evenodd"/>
+                        </svg>
+                        <svg x-show="showPassword" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                            <path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06l14.5 14.5a.75.75 0 1 0 1.06-1.06l-1.745-1.745a10.029 10.029 0 0 0 3.3-4.38 1.651 1.651 0 0 0 0-1.185A10.004 10.004 0 0 0 9.999 3a9.956 9.956 0 0 0-4.744 1.194L3.28 2.22Zm4.472 4.47 1.092 1.092a2.5 2.5 0 0 1 3.374 3.373l1.091 1.092a4 4 0 0 0-5.557-5.557Z" clip-rule="evenodd"/>
+                            <path d="m10.748 13.93 2.523 2.523a9.987 9.987 0 0 1-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 0 1 0-1.186A10.007 10.007 0 0 1 4.356 5.385l2.836 2.836a4 4 0 0 0 3.556 5.709Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <button type="submit"
+                class="w-full h-11 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 active:bg-emerald-700 transition-colors duration-150 cursor-pointer">
+                Sign in
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

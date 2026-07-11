@@ -1,0 +1,179 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ data_type|title }} — {{ program.program_name|capfirst }}{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-6xl mx-auto" x-data="detailSearch()">
+    <a href="{% url 'controlpanel:results' program.program_id %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Results
+    </a>
+
+    <div class="flex items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <img class="w-10 h-10 rounded-full ring-2 ring-zinc-700" src="{{ program.url.icon_url }}" alt="logo">
+            <div>
+                <h1 class="text-2xl font-bold text-white">{{ program.program_name|capfirst }}</h1>
+                <p class="text-sm text-zinc-400">{{ count }} {{ data_type }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+        <div class="flex-1 min-w-[200px]">
+            <input type="text" x-model="search" @input="filter()" placeholder="Search..."
+                class="block w-full h-10 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+        </div>
+        {% if data_type == "http" %}
+        <select x-model="statusFilter" @change="filter()"
+            class="h-10 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer">
+            <option value="">All Status</option>
+            <option value="200">200</option><option value="301">301</option><option value="302">302</option><option value="403">403</option><option value="404">404</option><option value="500">500</option>
+        </select>
+        {% endif %}
+        {% if data_type == "subdomains" %}
+        <div class="relative" x-data="{ open: false, items: [], toggle(v) { const i = this.providerFilters.indexOf(v); i > -1 ? this.providerFilters.splice(i,1) : this.providerFilters.push(v); this.filter(); } }" x-init="const seen=new Set(); document.querySelectorAll('#data-tbody tr').forEach(r=>{const p=r.getAttribute('data-row').split('|||')[2]; if(p) p.split(',').forEach(x=>seen.add(x.trim()))}); items=Array.from(seen).sort()" @click.away="open=false">
+            <button @click="open=!open" class="h-10 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer min-w-[140px] flex items-center gap-2">
+                <span x-text="providerFilters.length ? providerFilters.join(', ') : 'All Providers'"></span>
+                <svg class="size-3 shrink-0 ml-auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+            </button>
+            <div x-show="open" class="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 shadow-xl text-xs">
+                <template x-for="item in items" :key="item">
+                    <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-zinc-800 cursor-pointer">
+                        <input type="checkbox" :value="item" :checked="providerFilters.includes(item)" @change="toggle(item)" class="rounded border-zinc-600 bg-zinc-700 text-emerald-500">
+                        <span class="text-zinc-300" x-text="item"></span>
+                    </label>
+                </template>
+            </div>
+        </div>
+        {% endif %}
+        {% if data_type == "http" %}
+        <div class="relative" x-data="{ open: false, items: [], toggle(v) { const i = this.techFilters.indexOf(v); i > -1 ? this.techFilters.splice(i,1) : this.techFilters.push(v); this.filter(); } }" x-init="const seen=new Set(); document.querySelectorAll('#data-tbody tr').forEach(r=>{const t=r.getAttribute('data-row').split('|||')[3]; if(t) t.split(',').forEach(x=>seen.add(x.trim()))}); items=Array.from(seen).sort()" @click.away="open=false">
+            <button @click="open=!open" class="h-10 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer min-w-[140px] flex items-center gap-2">
+                <span x-text="techFilters.length ? techFilters.join(', ') : 'All Tech'"></span>
+                <svg class="size-3 shrink-0 ml-auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+            </button>
+            <div x-show="open" class="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-900 shadow-xl text-xs">
+                <template x-for="item in items" :key="item">
+                    <label class="flex items-center gap-2 px-3 py-1.5 hover:bg-zinc-800 cursor-pointer">
+                        <input type="checkbox" :value="item" :checked="techFilters.includes(item)" @change="toggle(item)" class="rounded border-zinc-600 bg-zinc-700 text-emerald-500">
+                        <span class="text-zinc-300" x-text="item"></span>
+                    </label>
+                </template>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead>
+                    <tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                        {% for header in headers %}
+                        <th class="px-4 py-3 font-medium uppercase tracking-wider">{{ header }}</th>
+                        {% endfor %}
+                        <th class="px-4 py-3 font-medium uppercase tracking-wider w-10"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800" id="data-tbody">
+                    {% for row in rows %}
+                    <tr class="hover:bg-zinc-800/30 transition-colors" data-row="{{ row|join:'|||' }}">
+                        {% for cell in row %}
+                        <td class="px-4 py-2.5 text-zinc-300 whitespace-nowrap">
+                            {% if cell %}
+                                {% if forloop.first %}
+                                    <span class="font-mono text-emerald-400">{{ cell }}</span>
+                                {% elif 'T' in cell and cell|length > 18 %}
+                                    <time class="local-time" datetime="{{ cell }}">{{ cell }}</time>
+                                {% elif forloop.counter == 5 and data_type == "http" %}
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="truncate max-w-[180px]">{{ cell }}</span>
+                                        <a href="{% if cell != '—' %}{{ cell }}{% endif %}" target="_blank" rel="noopener" class="p-1 rounded text-zinc-500 hover:text-sky-400 hover:bg-zinc-700 transition-colors shrink-0">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Z" clip-rule="evenodd"/><path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 0 0 1.06.053L16.5 4.44v2.81a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75h-4.5a.75.75 0 0 0 0 1.5h2.553l-9.056 8.194a.75.75 0 0 0-.053 1.06Z" clip-rule="evenodd"/></svg>
+                                        </a>
+                                    </div>
+                                {% elif forloop.counter == 4 and data_type == "http" and cell|length > 40 %}
+                                    <span class="truncate max-w-[120px] block cursor-help" :title="'{{ cell|escapejs }}'">{{ cell|truncatechars:35 }}</span>
+                                {% else %}
+                                    <span>{{ cell|truncatechars:80 }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-zinc-600">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                        <td class="px-2 py-2.5"></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{{ headers|length|add:1 }}" class="px-4 py-16 text-center text-zinc-500">No data found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+        <div class="flex items-center justify-between px-5 py-3 border-t border-zinc-800">
+            <span class="text-xs text-zinc-500">Page {{ page }} of {{ total_pages }}</span>
+            <div class="flex gap-1">
+                {% if prev_page %}
+                <a href="?page={{ prev_page }}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Previous</a>
+                {% endif %}
+                {% if next_page %}
+                <a href="?page={{ next_page }}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function friendlyTime(iso) {
+    if (!iso) return '';
+    var date = new Date(iso);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    var timeStr = date.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+    if (date >= today) return 'today, ' + timeStr;
+    if (date >= yesterday) return 'yesterday, ' + timeStr;
+    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+}
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.local-time').forEach(function(el) {
+        var dt = el.getAttribute('datetime');
+        if (dt) el.textContent = friendlyTime(dt);
+    });
+});
+
+    function detailSearch() {
+        return {
+            search: '',
+            statusFilter: '',
+            providerFilters: [],
+            techFilters: [],
+            filter() {
+                const tbody = document.getElementById('data-tbody');
+                if (!tbody) return;
+                const rows = tbody.querySelectorAll('tr');
+                const q = this.search.toLowerCase();
+                const status = this.statusFilter;
+                const providers = this.providerFilters;
+                const techs = this.techFilters;
+                rows.forEach(row => {
+                    const text = (row.getAttribute('data-row') || '').toLowerCase();
+                    let show = !q || text.includes(q);
+                    if (status) show = show && text.includes('|||' + status + '|||');
+                    if (providers.length) show = show && providers.some(p => text.includes(p.toLowerCase()));
+                    if (techs.length) show = show && techs.some(t => text.includes(t.toLowerCase()));
+                    row.style.display = show ? '' : 'none';
+                });
+            }
+        };
+    }
+</script>
+{% endblock %}

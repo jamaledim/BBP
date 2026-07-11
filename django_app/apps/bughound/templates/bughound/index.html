@@ -1,0 +1,123 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}BugHound — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8">
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-white">BugHound</h1>
+            <p class="text-sm text-zinc-400 mt-1">Bug bounty program monitor — track changes across platforms</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="openSettings()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-700 text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .205 1.251l-1.18 2.044a1 1 0 0 1-1.186.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.113a7.047 7.047 0 0 1 0-2.228L1.821 7.773a1 1 0 0 1-.205-1.251l1.18-2.044a1 1 0 0 1 1.186-.447l1.598.54A6.993 6.993 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd"/></svg>
+                Settings
+            </button>
+            <button onclick="window.dispatchEvent(new CustomEvent('open-fetch-modal'))" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer" id="fetchBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd"/></svg>
+                Fetch
+            </button>
+        </div>
+    </div>
+
+    <a href="{% url 'bughound:logs' %}" class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5 hover:border-emerald-500/40 transition-all duration-200 no-underline flex items-center justify-between mb-6 group">
+        <div>
+            <p class="text-sm font-medium text-zinc-400">Job Tracking</p>
+            <div class="flex items-center gap-4 mt-1.5">
+                <span class="text-xs text-zinc-500"><span class="text-sky-400 font-bold">{{ bh_stats.running|default:0 }}</span> running</span>
+                <span class="text-xs text-zinc-500"><span class="text-emerald-400 font-bold">{{ bh_stats.completed|default:0 }}</span> completed</span>
+                <span class="text-xs text-zinc-500"><span class="text-red-400 font-bold">{{ bh_stats.failed|default:0 }}</span> failed</span>
+                <span class="text-xs text-zinc-500"><span class="text-amber-400 font-bold">{{ bh_stats.queued|default:0 }}</span> queued</span>
+            </div>
+        </div>
+        <span class="text-zinc-600 group-hover:text-zinc-400 transition-colors">→</span>
+    </a>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {% for p in platforms %}
+        <a href="{% url 'bughound:platform' p.key %}" class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 hover:border-emerald-500/40 transition-all duration-200 no-underline group">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-white">{{ p.label }}</span>
+                <span class="text-zinc-600 group-hover:text-zinc-400 transition-colors">→</span>
+            </div>
+            <p class="text-xs text-zinc-500">{{ p.count }} program{{ p.count|pluralize }}</p>
+        </a>
+        {% empty %}
+        <div class="col-span-4 rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center">
+            <p class="text-zinc-500">No platforms configured. Click Settings to enable platforms.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% include "bughound/_fetch_modal.html" %}
+
+    {% include "bughound/_settings_modal.html" %}
+</div>
+
+<script>
+function openSettings() { window.dispatchEvent(new CustomEvent('open-bh-settings')); }
+</script>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function fetchModal() {
+    return {
+        showModal: false, jobType: 'once', intervalHours: 24,
+        init() {
+            window.addEventListener('open-fetch-modal', () => { this.showModal = true; });
+        },
+        async run() {
+            if (this.jobType === 'recurring') {
+                const csrf = document.cookie.split('csrftoken=')[1]?.split(';')[0]||'';
+                try {
+                    const r = await fetch('/bughound/settings/', {
+                        method: 'POST', headers: {'Content-Type':'application/json','X-CSRFTOKEN': csrf},
+                        body: JSON.stringify({ interval_hours: this.intervalHours })
+                    });
+                    const d = await r.json();
+                    dispatchNotify(r.ok?'success':'danger', r.ok?'Recurring fetch set':'Error', d.message);
+                    if (r.ok) {
+                        await fetch('/bughound/fetch/', { method: 'POST', headers: {'X-CSRFTOKEN': csrf} });
+                    }
+                } catch(e) { dispatchNotify('danger','Error',e.message); }
+            } else {
+                const csrf = document.cookie.split('csrftoken=')[1]?.split(';')[0]||'';
+                try {
+                    const r = await fetch('/bughound/fetch/', { method: 'POST', headers: {'X-CSRFTOKEN': csrf} });
+                    const d = await r.json();
+                    dispatchNotify(r.ok?'success':'danger', r.ok?'Started':'Error', d.message);
+                } catch(e) { dispatchNotify('danger','Error',e.message); }
+            }
+            this.showModal = false;
+        }
+    };
+}
+
+function bhSettings() {
+    return {
+        showModal: false, mode: 'api', intervalHours: 24, notify: false,
+        discordWebhook: '', telegramToken: '', telegramChatId: '',
+        watchH1: true, watchBc: true, watchIt: false, watchYwh: false, watchVdp: true,
+        h1Username: '', h1Token: '', intigritiToken: '',
+        init() {
+            window.addEventListener('open-bh-settings', () => { this.showModal = true; });
+            this.loadSettings();
+        },
+        async loadSettings() {
+            try {
+                const r = await fetch('/bughound/settings/');
+                if (r.ok) { const d = await r.json(); Object.assign(this, { mode: d.mode, intervalHours: parseInt(d.interval_hours)||24, notify: d.notify === 'True' || d.notify === 'true', discordWebhook: d.discord_webhook, telegramToken: d.telegram_token, telegramChatId: d.telegram_chat_id, watchH1: d.watch_hackerone, watchBc: d.watch_bugcrowd, watchIt: d.watch_intigriti, watchYwh: d.watch_yeswehack, watchVdp: d.watch_vdp, h1Username: d.h1_username, h1Token: d.h1_token, intigritiToken: d.intigriti_token }); }
+            } catch(e) {}
+        },
+        async save() {
+            try {
+                const body = { mode: this.mode, interval_hours: this.intervalHours, notify: this.notify, discord_webhook: this.discordWebhook, telegram_token: this.telegramToken, telegram_chat_id: this.telegramChatId, watch_hackerone: this.watchH1, watch_bugcrowd: this.watchBc, watch_intigriti: this.watchIt, watch_yeswehack: this.watchYwh, watch_vdp: this.watchVdp, h1_username: this.h1Username, h1_token: this.h1Token, intigriti_token: this.intigritiToken };
+                const r = await fetch('/bughound/settings/', { method: 'POST', headers: {'Content-Type':'application/json','X-CSRFTOKEN': document.cookie.split('csrftoken=')[1]?.split(';')[0]||''}, body: JSON.stringify(body) });
+                const d = await r.json(); dispatchNotify(r.ok?'success':'danger', r.ok?'Saved':'Error', d.message);
+            } catch(e) { dispatchNotify('danger','Error',e.message); }
+            this.showModal = false;
+        }
+    };
+}
+</script>
+{% endblock %}

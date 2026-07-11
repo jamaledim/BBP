@@ -1,0 +1,54 @@
+{
+    "program_name": "icollab",
+    "url":{
+        "submit_url" : "https://corporate.walmart.com/article/responsible-disclosure-policy",
+        "icon_url" : "https://www.walmart.com/favicon.ico"
+    },
+    "scopes": [
+        "icollab.info"
+    ],
+    "ooscopes": [
+        "x.icollab.info"
+    ],
+    "config": {
+        "subdomain_enumeration":{
+            "passive": {
+                "providers": [
+                    "crtsh",
+                    "subfinder",
+                    "abuseipdb",
+                    "wayback"
+                ]
+            },
+            "active": {
+                "modes": [
+                    "dynamic",
+                    "static"
+                ],
+                "thread": "100"
+            }
+        },
+        "name_resolution":{
+            "thread": "100",
+            "resolvers":[
+                "8.8.4.4",
+                "8.8.8.8"
+            ]
+        },
+        "http":{
+            "ports": [
+                80,
+                443,
+                8443
+            ],
+            "thread": "50",
+            "headers": {
+                "User-Agent": "Mozilla/5.0 (Linux i651 x86_64; en-US) Gecko/20100101 Firefox/71.0"
+            },
+            "flags":{
+                "status_code": "-sc",
+                "retries": "-retries"
+            }
+        }
+    }
+}

@@ -1,0 +1,161 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ program.program_name|capfirst }} Overview{% endblock %}
+
+{% block head %}
+{% load static %}
+<script src='{% static "watch/js/watch.js" %}'></script>
+{% endblock %}
+
+{% block content %}
+<div class="p-6 md:p-8 max-w-5xl mx-auto">
+    <a href="{% url 'dashboard:watch_index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+            <path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd" />
+        </svg>
+        All programs
+    </a>
+
+    <div class="flex flex-col items-center gap-3 mb-10">
+        <img class="w-16 h-16 rounded-full ring-2 ring-zinc-700" src="{{ program.url.icon_url }}" alt="Logo" />
+        <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-bold text-white">{{ program.program_name|capfirst }}</h1>
+            {% if not program.isNew %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3">
+                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                </svg>
+                Synced
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-400">
+                Not Synced
+            </span>
+            {% endif %}
+        </div>
+
+        <div class="flex gap-2">
+            <a href="{% url 'dashboard:watch_edit_program_view' program.program_name %}"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors duration-150">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                    <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                    <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                </svg>
+                Edit
+            </a>
+            <button id="delete-program"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors duration-150 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                    <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" />
+                </svg>
+                Delete
+            </button>
+            <a href="{{ program.url.submit_url }}" target="_blank"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600/10 border border-emerald-500/20 text-sm font-medium text-emerald-400 hover:bg-emerald-600/20 transition-colors duration-150">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4">
+                    <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Z" clip-rule="evenodd" />
+                    <path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 0 0 1.06.053L16.5 4.44v2.81a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75h-4.5a.75.75 0 0 0 0 1.5h2.553l-9.056 8.194a.75.75 0 0 0-.053 1.06Z" clip-rule="evenodd" />
+                </svg>
+                Submit Report
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <div class="lg:col-span-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">Scope Information</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">In-Scope Assets</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for scope in program.scopes %}
+                        <span x-data="scopeStatsHandler()" @click="showStats = !showStats; fetchStats('{{ scope }}')"
+                            class="relative inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-500/10 text-sm font-medium text-emerald-400 hover:bg-emerald-500/20 transition-colors duration-150 cursor-pointer">
+                            {{ scope }}
+                            <div x-show="showStats" @click.outside="showStats = false"
+                                class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-48 rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl p-4">
+                                <div x-show="!dataLoaded" class="flex justify-center"><svg class="size-4 animate-spin text-zinc-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg></div>
+                                <div x-show="dataLoaded" class="text-xs">
+                                    <div class="flex justify-between py-1"><span class="text-zinc-400">Subdomains</span><span class="text-white font-medium" x-text="scopeData.subdomainCount"></span></div>
+                                    <div class="flex justify-between py-1"><span class="text-zinc-400">Live</span><span class="text-white font-medium" x-text="scopeData.liveCount"></span></div>
+                                    <div class="flex justify-between py-1"><span class="text-zinc-400">HTTP</span><span class="text-white font-medium" x-text="scopeData.httpCount"></span></div>
+                                </div>
+                            </div>
+                        </span>
+                        {% empty %}<p class="text-sm text-zinc-600">None configured</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-2">Out-of-Scope Assets</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% for scope in program.ooscopes %}
+                        <span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-500/10 text-sm font-medium text-red-400">{{ scope }}</span>
+                        {% empty %}<p class="text-sm text-zinc-600">None configured</p>{% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">Providers</h3>
+            <div class="flex flex-wrap gap-2">
+                {% for provider in program.config.subdomain.passive_providers %}
+                <span x-data="providerHandler()" @click="showStats = !showStats; fetchStats('{{ provider|lower }}')"
+                    class="relative inline-flex items-center px-3 py-1.5 rounded-lg bg-sky-500/10 text-sm font-medium text-sky-400 hover:bg-sky-500/20 transition-colors duration-150 cursor-pointer">
+                    {{ provider }}
+                    <div x-show="showStats" @click.outside="showStats = false"
+                        class="absolute bottom-full right-0 mb-2 z-50 w-48 rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl p-4">
+                        <div x-show="!dataLoaded" class="flex justify-center"><svg class="size-4 animate-spin text-zinc-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg></div>
+                        <div x-show="dataLoaded" class="text-xs">
+                            <div class="flex justify-between py-1"><span class="text-zinc-400">Subs</span><span class="text-white font-medium" x-text="providerData.subdomainCount"></span></div>
+                            <div class="flex justify-between py-1"><span class="text-zinc-400">Live</span><span class="text-white font-medium" x-text="providerData.liveCount"></span></div>
+                            <div class="flex justify-between py-1"><span class="text-zinc-400">HTTP</span><span class="text-white font-medium" x-text="providerData.httpCount"></span></div>
+                        </div>
+                    </div>
+                </span>
+                {% empty %}<p class="text-sm text-zinc-600">Configure providers in Control Panel</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+    document.getElementById("delete-program").addEventListener("click", async function(){
+        fetch("{% url 'dashboard:watch_program_view' program.program_name %}", { method: "DELETE" })
+            .then(r => r.json())
+            .then(d => { dispatchNotify("success", "Success!", d.message); setTimeout(() => { document.location.href = "{% url 'dashboard:watch_index' %}"; }, 1500); })
+            .catch(err => { dispatchNotify("danger", "Error!", err.message); });
+    });
+
+    function providerHandler() {
+        const params = new URLSearchParams(); params.append("program_name", "{{ program.program_name }}");
+        return {
+            showStats: false, dataLoaded: false, providerData: {},
+            fetchStats(provider) {
+                if (!this.dataLoaded) {
+                    fetch("{% url 'dashboard:watch_provider_stats' 'DUMMY' %}".replace("DUMMY", encodeURIComponent(provider)) + "?" + params)
+                        .then(r => r.json())
+                        .then(d => { this.providerData = d; this.dataLoaded = true; })
+                        .catch(err => dispatchNotify("danger", "Error!", err.message));
+                }
+            }
+        };
+    }
+
+    function scopeStatsHandler() {
+        const params = new URLSearchParams(); params.append("program_name", "{{ program.program_name }}");
+        return {
+            showStats: false, dataLoaded: false, scopeData: {},
+            fetchStats(scope) {
+                if (!this.dataLoaded) {
+                    fetch("{% url 'dashboard:watch_scope_stats' 'DUMMY' %}".replace("DUMMY", encodeURIComponent(scope)) + "?" + params)
+                        .then(r => r.json())
+                        .then(d => { this.scopeData = d; this.dataLoaded = true; })
+                        .catch(err => dispatchNotify("danger", "Error!", err.message));
+                }
+            }
+        };
+    }
+</script>
+{% endblock %}

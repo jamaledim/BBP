@@ -1,0 +1,191 @@
+{% extends "dashboard/base.html" %}
+{% block head %}
+{% load static %}
+<script src="{% static 'controlpanel/js/cp.js' %}" defer></script>
+{% endblock head %}
+{% block title %}Control Panel — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8" x-data="updatePage()" x-init="init()">
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-white">Control Panel</h1>
+        <p class="text-sm text-zinc-400 mt-1">Manage scan jobs and system resources</p>
+    </div>
+
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 mb-8">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-lg font-semibold text-white">Overview</h2>
+            <span class="text-xs text-zinc-500" x-text="'Last updated: ' + lastUpdate">Last updated: --</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
+                <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Total Programs</p>
+                <p class="text-2xl font-bold text-white mt-1">{{ program_count|default:0 }}</p>
+            </div>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
+                <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Active Jobs</p>
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <p class="text-2xl font-bold text-white" x-text="systemState.activeJobs">{{ active_jobs|default:0 }}</p>
+                </div>
+            </div>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
+                <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Queued Jobs</p>
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+                    <p class="text-2xl font-bold text-white" x-text="systemState.queuedJobs">{{ queued_jobs|default:0 }}</p>
+                </div>
+            </div>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-800/50 p-4">
+                <p class="text-xs font-medium text-zinc-500 uppercase tracking-wider">Last Completed</p>
+                <p class="text-lg font-bold text-white mt-1 truncate" x-data="{ iso: '{{ last_scan_iso|default:'' }}' }">
+                    <span x-show="iso" x-text="friendlyTime(iso)"></span>
+                    <span x-show="!iso">{{ last_scan_time|default:"--" }}</span>
+                </p>
+            </div>
+        </div>
+        <hr class="border-zinc-800 my-6">
+        {% include "controlpanel/_systemutils_live.html" %}
+    </div>
+
+    <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+            <h2 class="text-xl font-bold text-white">Bug Bounty Programs</h2>
+            <button @click="openSettings()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer" title="Settings">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M7.84 1.804A1 1 0 0 1 8.82 1h2.36a1 1 0 0 1 .98.804l.331 1.652a6.993 6.993 0 0 1 1.929 1.115l1.598-.54a1 1 0 0 1 1.186.447l1.18 2.044a1 1 0 0 1-.205 1.251l-1.267 1.113a7.047 7.047 0 0 1 0 2.228l1.267 1.113a1 1 0 0 1 .205 1.251l-1.18 2.044a1 1 0 0 1-1.186.447l-1.598-.54a6.993 6.993 0 0 1-1.929 1.115l-.33 1.652a1 1 0 0 1-.98.804H8.82a1 1 0 0 1-.98-.804l-.331-1.652a6.993 6.993 0 0 1-1.929-1.115l-1.598.54a1 1 0 0 1-1.186-.447l-1.18-2.044a1 1 0 0 1 .205-1.251l1.267-1.113a7.047 7.047 0 0 1 0-2.228L1.821 7.773a1 1 0 0 1-.205-1.251l1.18-2.044a1 1 0 0 1 1.186-.447l1.598.54A6.993 6.993 0 0 1 7.51 3.456l.33-1.652ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd"/></svg>
+            </button>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="openScanAllModal()" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Scan All</button>
+            {% if programs.items %}
+            <button @click="syncPrograms('refresh')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors duration-150 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M4.681 3H2V2h3.5l.5.5V6H5V4a5 5 0 1 0 4.53-.761l.302-.954A6 6 0 1 1 4.681 3z"/></svg>
+                Refresh
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="space-y-4">
+        {% for name, details in programs.items %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden" x-data="programCard('{{ details.program_id }}', {{ details.config|safe }}, '{{ details.scans.last_scan_iso|default:'' }}', '{{ details.scans.next_scheduled_iso|default:'' }}')" x-init="startPolling()">
+            <div class="flex items-center justify-between p-5 hover:bg-zinc-800/50 cursor-pointer" @click="showActions = !showActions">
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <img class="w-9 h-9 rounded-full ring-1 ring-zinc-700 shrink-0" src="{{ details.url.icon_url }}" alt="icon">
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-semibold text-white truncate">{{ name|capfirst }}</h3>
+                        <div class="text-xs text-zinc-500 mt-0.5" x-text="statusText || lastScanText || 'No scans scheduled'"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 ml-3">
+                    <div x-show="hasActiveJob" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-400">
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span x-text="currentStep || 'Running'"></span>
+                    </div>
+                    <div x-show="hasQueuedJob" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-medium text-amber-400">
+                        <span>Queued</span>
+                    </div>
+                    <button class="text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5"><path d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div x-show="showActions" x-transition class="flex flex-wrap gap-2 p-4 pt-0 border-t border-zinc-800">
+                {% if details.config.subdomain or details.config.lives or details.config.http %}
+                <button @click='document.location=`{% url "controlpanel:configure-scan" program_id=details.program_id %}`' class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors duration-150 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/></svg>
+                    Edit Configuration
+                </button>
+                <button @click="openScanModal()" :disabled="phase === 'working'" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600/10 border border-emerald-500/20 text-sm font-medium text-emerald-400 hover:bg-emerald-600/20 transition-colors duration-150 cursor-pointer disabled:opacity-50">
+                    <template x-if="phase !== 'working'">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm6.39-2.908a.75.75 0 0 1 .766.027l3.5 2.25a.75.75 0 0 1 0 1.262l-3.5 2.25A.75.75 0 0 1 8 12.25v-4.5a.75.75 0 0 1 .39-.658Z" clip-rule="evenodd"/></svg>
+                    </template>
+                    <template x-if="phase === 'working'">
+                        <svg class="animate-spin size-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
+                    </template>
+                    <span x-text="phase === 'working' ? 'Starting...' : 'Fast Scan'"></span>
+                </button>
+                {% else %}
+                <button @click='document.location=`{% url "controlpanel:configure-scan" program_id=details.program_id %}`' class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors duration-150 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M4.606 12.97a.75.75 0 0 1-.134 1.051 2.494 2.494 0 0 0-.93 2.437 2.494 2.494 0 0 0 2.437-.93.75.75 0 1 1 1.186.918 3.995 3.995 0 0 1-4.482 1.332.75.75 0 0 1-.461-.461 3.994 3.994 0 0 1 1.332-4.482.75.75 0 0 1 1.052.135Z" clip-rule="evenodd"/><path d="M5.5 14.5 14.5 5.5" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="m14.053 8.473-2.526-2.526 1.991-1.992a2.12 2.12 0 0 1 3 3l-2.465 1.518Z"/></svg>
+                    Configure Scan
+                </button>
+                {% endif %}
+                <button @click="openScheduleModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600/10 border border-amber-500/20 text-sm font-medium text-amber-400 hover:bg-amber-600/20 transition-colors duration-150 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-13a.75.75 0 0 0-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 0 0 0-1.5h-3.25V5Z" clip-rule="evenodd"/></svg>
+                    Schedule
+                </button>
+                <button @click="loadHistory()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600/10 border border-sky-500/20 text-sm font-medium text-sky-400 hover:bg-sky-600/20 transition-colors duration-150 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M10 2c-2.236 0-4.43.18-6.57.524C1.993 2.755 1 4.014 1 5.426v5.148c0 1.413.993 2.67 2.43 2.902.848.137 1.705.248 2.57.331v3.443a.75.75 0 0 0 1.28.53l3.58-3.58a.78.78 0 0 1 .527-.224 41.202 41.202 0 0 0 5.183-.5c1.437-.232 2.43-1.49 2.43-2.903V5.426c0-1.413-.993-2.67-2.43-2.902A41.289 41.289 0 0 0 10 2Z" clip-rule="evenodd"/></svg>
+                    History
+                </button>
+                <a href="{% url 'controlpanel:results' details.program_id %}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600/10 border border-purple-500/20 text-sm font-medium text-purple-400 hover:bg-purple-600/20 transition-colors duration-150 cursor-pointer no-underline">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path d="M15.5 2A1.5 1.5 0 0 0 14 3.5v13a1.5 1.5 0 0 0 1.5 1.5h1a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 16.5 2h-1ZM9.5 6A1.5 1.5 0 0 0 8 7.5v9A1.5 1.5 0 0 0 9.5 18h1a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 10.5 6h-1ZM3.5 10A1.5 1.5 0 0 0 2 11.5v5A1.5 1.5 0 0 0 3.5 18h1A1.5 1.5 0 0 0 6 16.5v-5A1.5 1.5 0 0 0 4.5 10h-1Z"/></svg>
+                    Results
+                </a>
+            </div>
+
+            <div x-show="showHistory" x-transition class="border-t border-zinc-800 px-5 py-4 max-h-96 overflow-y-auto">
+                <h4 class="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-3">Job History</h4>
+                <template x-if="historyJobs.length === 0">
+                    <p class="text-sm text-zinc-600">No job history found.</p>
+                </template>
+                <div class="space-y-1.5">
+                    <template x-for="job in historyJobs" :key="job.scan_id">
+                        <div class="flex items-center justify-between rounded-lg bg-zinc-800/50 px-3 py-2.5 text-xs group">
+                            <div class="flex items-center gap-3">
+                                <span :class="{'text-emerald-400': job.status === 'success', 'text-red-400': job.status === 'failed', 'text-amber-400': job.status === 'queued', 'text-sky-400': job.status === 'running'}">●</span>
+                                <span class="text-zinc-300 font-medium" x-text="getScanTypeLabel(job.scan_type)"></span>
+                                <span x-show="job.current_step" class="text-zinc-500" x-text="'— ' + job.current_step"></span>
+                            </div>
+                            <div class="text-zinc-500 flex items-center gap-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-medium" :class="{'bg-emerald-500/10 text-emerald-400': job.status === 'success', 'bg-red-500/10 text-red-400': job.status === 'failed', 'bg-amber-500/10 text-amber-400': job.status === 'queued', 'bg-sky-500/10 text-sky-400': job.status === 'running'}" x-text="job.status"></span>
+                                <span x-text="formatJobTime(job.created_at)"></span>
+                                <button x-show="job.status === 'queued'" @click.stop="removeJob(job.scan_id)" class="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 transition-all cursor-pointer" title="Remove">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3.5"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>
+                                </button>
+                                <button x-show="job.status === 'running'" @click.stop="stopJob(job.scan_id)" class="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 transition-all cursor-pointer" title="Stop">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3.5"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm5-2.25A.75.75 0 0 1 7.75 7h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1-.75-.75v-4.5Z" clip-rule="evenodd"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center">
+            <p class="text-zinc-500">No programs found. Add a program in Watch Tower first.</p>
+            <button @click="syncPrograms('sync')" class="mt-4 inline-flex items-center px-4 py-2.5 rounded-lg bg-emerald-600 text-sm font-semibold text-white hover:bg-emerald-500 transition-colors duration-150 cursor-pointer">Sync Programs</button>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% include "controlpanel/_scan_modal.html" %}
+
+    {% include "controlpanel/_schedule_modal.html" %}
+
+    {% include "controlpanel/_settings_modal.html" %}
+
+    {% include "controlpanel/_scan_all_modal.html" %}
+</div>
+{% endblock content %}
+{% block body_Scripts %}
+<script>
+const programActionsUrl = "{% url 'controlpanel:programs_action' %}";
+const cpIndexUrl = "{% url 'controlpanel:cp_index' %}";
+const scanTriggerUrl = '{% url "controlpanel:scan_view" %}';
+
+function friendlyTime(iso) {
+    if (!iso) return '';
+    var date = new Date(iso);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    var timeStr = date.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+    if (date >= today) return 'today, ' + timeStr;
+    if (date >= yesterday) return 'yesterday, ' + timeStr;
+    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+}
+</script>
+{% endblock body_Scripts %}

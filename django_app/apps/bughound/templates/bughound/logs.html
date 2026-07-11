@@ -1,0 +1,83 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}BugHound Logs — BBPanel{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto" x-data="logsPage()" x-init="startPolling()">
+    <a href="{% url 'bughound:index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to BugHound
+    </a>
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-white">BugHound Job Logs</h1>
+        <button @click="reload()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer" :class="loading ? 'opacity-50' : ''">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" :class="loading ? 'animate-spin' : ''"><path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z" clip-rule="evenodd"/></svg>
+            Reload
+        </button>
+    </div>
+    <div class="space-y-2">
+        <template x-for="log in logs" :key="log.id">
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden group" x-data="{ open: false }">
+                <div class="flex items-center justify-between p-4 cursor-pointer hover:bg-zinc-800/30" @click="open = !open">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0" :class="{'bg-emerald-500/10 text-emerald-400': log.status==='success','bg-red-500/10 text-red-400': log.status==='failed','bg-sky-500/10 text-sky-400': log.status==='running','bg-amber-500/10 text-amber-400': log.status==='queued','bg-zinc-500/10 text-zinc-400': log.status==='stopped'}" x-text="log.status"></span>
+                        <span class="text-sm text-zinc-300 truncate" x-text="log.summary || 'Fetch job'"></span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 ml-2">
+                        <button x-show="log.status==='running'" @click.stop="stopLog(log.id)" class="p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-zinc-700 transition-colors cursor-pointer opacity-0 group-hover:opacity-100" title="Stop">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm5-2.25A.75.75 0 0 1 7.75 7h4.5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75h-4.5a.75.75 0 0 1-.75-.75v-4.5Z" clip-rule="evenodd"/></svg>
+                        </button>
+                        <button x-show="log.status==='queued'" @click.stop="removeLog(log.id)" class="p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-zinc-700 transition-colors cursor-pointer opacity-0 group-hover:opacity-100" title="Remove">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd"/></svg>
+                        </button>
+                        <time class="text-xs text-zinc-600" x-text="new Date(log.created_at).toLocaleString()"></time>
+                        <span class="text-xs text-zinc-500" x-show="!open">Expand</span>
+                        <span class="text-xs text-zinc-500" x-show="open">Collapse</span>
+                    </div>
+                </div>
+                <div x-show="open" x-transition class="border-t border-zinc-800 px-4 py-3 bg-zinc-800/20">
+                    <pre class="bg-zinc-950 rounded-lg p-3 text-xs text-zinc-300 font-mono max-h-96 overflow-y-auto whitespace-pre-wrap" x-text="log.log_output"></pre>
+                </div>
+            </div>
+        </template>
+        <div x-show="logs.length === 0 && !loading" class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center"><p class="text-zinc-500">No fetch logs yet.</p></div>
+        <div x-show="loading" class="text-center py-8 text-zinc-500 text-sm">Loading...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function logsPage() {
+    return {
+        logs: [], loading: true,
+        async reload() { this.loading = true; await this.fetchLogs(); this.loading = false; },
+        async fetchLogs() {
+            try { const r = await fetch('/bughound/logs/?format=json'); if (r.ok) this.logs = await r.json(); } catch(e) {}
+        },
+        startPolling() { this.reload(); setInterval(() => this.fetchLogs(), 10000); },
+        async stopLog(id) {
+            try {
+                const r = await fetch('/bughound/logs/' + id + '/action/', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json','X-CSRFTOKEN': document.cookie.split('csrftoken=')[1]?.split(';')[0]||''},
+                    body: JSON.stringify({action:'stop'})
+                });
+                const d = await r.json();
+                if (r.ok) { dispatchNotify('success','Stopped',d.message); this.fetchLogs(); }
+                else dispatchNotify('danger','Error',d.message);
+            } catch(e) { dispatchNotify('danger','Error',e.message); }
+        },
+        async removeLog(id) {
+            try {
+                const r = await fetch('/bughound/logs/' + id + '/action/', {
+                    method: 'DELETE',
+                    headers: {'X-CSRFTOKEN': document.cookie.split('csrftoken=')[1]?.split(';')[0]||''}
+                });
+                const d = await r.json();
+                if (r.ok) { dispatchNotify('success','Removed',d.message); this.fetchLogs(); }
+                else dispatchNotify('danger','Error',d.message);
+            } catch(e) { dispatchNotify('danger','Error',e.message); }
+        }
+    };
+}
+</script>
+{% endblock %}
