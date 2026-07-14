@@ -6,8 +6,10 @@ class Colors:
     RESET = "\033[0m"
 
 
-def subfinder(domain):
+def subfinder(domain, provider_config=None):
     command = f"subfinder -d {domain} -all"
+    if provider_config:
+        command += f" -pc {provider_config}"
     print(f"{Colors.GRAY}Executing commands: {command}{Colors.RESET}")
     res = run_command_in_bash(command)
     res_num = len(res) if res else 0

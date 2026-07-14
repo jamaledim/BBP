@@ -36,6 +36,8 @@ def _set_current_step(scan_id, step_name):
 def _append_log(scan_id, text):
     if not scan_id or not text:
         return
+    import re
+    text = re.sub(r'\x1b\[[0-9;]*m', '', text)
     try:
         ScanJob.objects.filter(scan_id=scan_id).update(
             log_output=Concat(
@@ -48,10 +50,10 @@ def _append_log(scan_id, text):
         logger.warning(f"_append_log failed for {scan_id}: {e}")
 
 
-def run_and_log(scan_id, command):
+def run_and_log(scan_id, command, timeout=14400):
     from bbpanel_watch.utils import run_command_in_bash
     _append_log(scan_id, f"$ {command}")
-    result = run_command_in_bash(command)
+    result = run_command_in_bash(command, timeout=timeout)
     if result is False:
         _append_log(scan_id, "[FAILED]")
         return False

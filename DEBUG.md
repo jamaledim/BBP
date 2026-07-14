@@ -181,6 +181,21 @@ for t in PeriodicTask.objects.all():
 docker compose logs bbpanel-celery -f
 ```
 
+### Inspect specific queue
+```bash
+docker compose exec bbpanel-celery bash -c "cd /app/django_app && celery -A worker inspect active"
+# Look for "watch_fresh" or "bughound" queue names in the output
+```
+
+### Restart a single Celery worker (no container restart)
+```bash
+# Find PID of the watch_fresh worker
+docker exec bbpanel-celery bash -c 'for d in /proc/[0-9]*/cmdline; do read l < "$d" 2>/dev/null && case $(echo "$l" | tr "\0" " ") in *watch_fresh*) echo "${d%/*}";; esac; done'
+# Kill it and restart
+docker exec bbpanel-celery kill <PID>
+docker exec -d bbpanel-celery bash -c "cd /app/django_app && PYTHONPATH=/app nohup celery -A worker worker --concurrency=1 -Q watch_fresh --hostname=wf_worker@%h > /tmp/wf.log 2>&1"
+```
+
 > Job concurrency is capped by `max_active_jobs` (GlobalSetting). BugHound fetches and scan jobs share this limit. If jobs seem stuck in `queued`, check running count vs. limit.
 
 ---
@@ -241,6 +256,51 @@ Binaries are copied from `bbpanel_watch/bin/` into `/usr/local/bin` during the c
 
 ---
 
+## 8. Watch Fresh Debugging
+
+### Check Watch Fresh configs
+```bash
+docker compose exec backend bash -c "cd django_app && python manage.py shell -c \"
+from django_app.apps.controlpanel.models import WatchFreshConfig
+for c in WatchFreshConfig.objects.all():
+    print(c.program_id, c.job_type, c.interval_hours, c.mode, 'active=', c.is_active)
+\""
+```
+
+### Check Watch Fresh run history
+```bash
+docker compose exec backend bash -c "cd django_app && python manage.py shell -c \"
+from django_app.apps.controlpanel.models import WatchFreshLog
+for l in WatchFreshLog.objects.order_by('-created_at')[:5]:
+    print(l.created_at, l.status, l.resolved, l.probed, l.config_id)
+\""
+```
+
+### Manually trigger a Watch Fresh run (bypasses interval check)
+```bash
+docker compose exec backend bash -c "cd django_app && python manage.py shell -c \"
+from django_app.apps.controlpanel.tasks.watch_fresh import run_watch_fresh
+from uuid import UUID
+run_watch_fresh.delay(str(UUID('...program-uuid...')))
+\""
+```
+
+### Watch Fresh Discord notifications not firing
+- `_dnsx_resolve` sends notifications via `_upsert_live()` (added in Jul 2026) — only on new/changed live subdomains
+- `_httpx_probe` sends notifications inline for new HTTP services or changes (title, status_code, tech, ips, body_sha1, headers)
+- Verify `scan_discord_webhook_url` is set in GlobalSetting (`/cp/settings/`)
+- The notification is sent with `sender: "live"` or `sender: "http"` — will not appear in BugHound-specific discord channels
+
+### httpx binary conflict
+```bash
+# Check which httpx is being used
+docker compose exec bbpanel-celery which httpx
+docker compose exec bbpanel-celery file /usr/local/bin/httpx
+# If it's a Python script (not ELF), the task will fail — must use httpx_go
+```
+
+---
+
 ## 8. Nginx / Networking
 
 ### Test Nginx config
@@ -268,7 +328,7 @@ All services share the `internal` bridge network and resolve each other by conta
 
 ---
 
-## 9. Environment & Settings
+## 10. Environment & Settings
 
 ### View effective environment (backend)
 ```bash
@@ -283,7 +343,7 @@ docker compose exec backend env | grep -E "DEBUG|DOMAIN|POSTGRES|DB_|CELERY"
 
 ---
 
-## 10. Full Reset (keeps data)
+## 11. Full Reset (keeps data)
 
 ```bash
 docker compose down
@@ -291,7 +351,7 @@ docker compose up -d --build
 docker compose exec backend bash -c "cd django_app && python manage.py migrate"
 ```
 
-## 11. Nuclear Reset (DESTROYS all data — dev only)
+## 12. Nuclear Reset (DESTROYS all data — dev only)
 
 ```bash
 docker compose down -v          # WARNING: deletes Postgres + Mongo volumes
@@ -313,4 +373,7 @@ docker compose exec backend python django_app/manage.py createsuperuser
 | Mongo shell | `docker compose exec watch-mongo mongosh "mongodb://watch-mongo:27017/bbpanel-watch"` |
 | Pending migrations | `... manage.py showmigrations \| grep -v '\[X\]'` |
 | Registered tasks | `celery -A worker inspect registered` |
+| Watch Fresh configs | `... manage.py shell -c "from controlpanel.models import WatchFreshConfig; [print(c.id, c.job_type) for c in WatchFreshConfig.objects.all()]"` |
+| Watch Fresh logs | `... manage.py shell -c "from controlpanel.models import WatchFreshLog; [print(l.created_at, l.status) for l in WatchFreshLog.objects.order_by('-created_at')[:5]]"` |
+| Restart wf_worker | `docker exec bbpanel-celery kill $(pgrep -f 'watch_fresh' -o); docker exec -d bbpanel-celery bash -c "cd /app/django_app && nohup celery -A worker worker --concurrency=1 -Q watch_fresh --hostname=wf_worker@%h > /tmp/wf.log 2>&1"` |
 | Rebuild one service | `docker compose build backend` |

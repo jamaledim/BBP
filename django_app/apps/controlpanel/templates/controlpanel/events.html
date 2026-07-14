@@ -1,46 +1,189 @@
 {% extends "dashboard/base.html" %}
 {% block title %}Events — BBPanel{% endblock %}
 {% block content %}
-<div class="p-6 md:p-8 max-w-4xl mx-auto">
+<div class="p-6 md:p-8 max-w-5xl mx-auto" x-data="eventsPage()" x-init="init()">
     <a href="{% url 'dashboard:dashboard' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
         Back to Dashboard
     </a>
 
-    <h1 class="text-2xl font-bold text-white mb-2">Recent Events</h1>
-    <p class="text-sm text-zinc-400 mb-8">Global event feed across all sources</p>
+    <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold text-white">Recent Events</h1>
+        <a href="?clear=1" class="text-xs text-zinc-500 hover:text-zinc-300 transition-colors" onclick="return confirm('Clear all events?')">Clear all</a>
+    </div>
 
-    <div class="space-y-3">
-        {% for event in events %}
-        {% if event.url %}
-        <a href="{{ event.url }}" class="block rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 hover:border-zinc-700 hover:bg-zinc-900 transition-all duration-200">
-        {% else %}
-        <div class="block rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
-        {% endif %}
-            <div class="flex items-start gap-3">
-                <span class="shrink-0 mt-1.5 flex h-2.5 w-2.5">
-                    <span class="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full opacity-75 {{ event.icon }}"></span>
-                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 {{ event.icon }}"></span>
-                </span>
+    <!-- Category grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+        {% for key, cat in categories.items %}
+        <button @click="selectCategory('{{ key }}')"
+            class="relative rounded-xl border {% if active_category == key %}border-emerald-500 bg-zinc-800/80{% else %}border-zinc-800 bg-zinc-900/80 hover:border-zinc-700 hover:bg-zinc-900{% endif %} p-4 text-left transition-all duration-200 cursor-pointer">
+            {% if cat.unread %}
+            <span class="absolute top-3 right-3 flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {{ cat.icon }}"></span><span class="relative inline-flex rounded-full h-2 w-2 {{ cat.icon }}"></span></span>
+            {% endif %}
+            <div class="flex items-center gap-3">
+                <span class="flex h-3 w-3 shrink-0 rounded-full {{ cat.icon }}"></span>
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                        <p class="text-xs text-zinc-500">{{ event.timestamp|date:"M d, H:i" }}</p>
-                        <span class="text-[10px] uppercase tracking-wider text-zinc-600">{{ event.type }}</span>
-                    </div>
-                    <p class="text-sm font-medium text-white truncate">{{ event.title }}</p>
-                    <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ event.description }}</p>
+                    <p class="text-sm font-medium text-white truncate">{{ cat.label }}</p>
+                    <p class="text-xs text-zinc-500 mt-0.5">
+                        {{ cat.count }} events
+                        {% if cat.unread %}<span class="text-emerald-400 ml-1">· {{ cat.unread }} new</span>{% endif %}
+                    </p>
                 </div>
             </div>
-        {% if event.url %}
-        </a>
-        {% else %}
-        </div>
-        {% endif %}
-        {% empty %}
-        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-8 text-center">
-            <p class="text-zinc-500">No events yet.</p>
-        </div>
+        </button>
         {% endfor %}
     </div>
+
+    <!-- Events list -->
+    <div x-show="category" x-cloak>
+        <div class="flex items-center gap-3 mb-4">
+            <button @click="goBack()" class="text-sm text-zinc-400 hover:text-zinc-200 transition-colors">
+                &larr; All categories
+            </button>
+            <span class="text-xs text-zinc-600">|</span>
+            <span class="text-sm font-semibold text-white" x-text="categoryLabel"></span>
+            <span class="text-xs text-zinc-500" x-text="'(' + totalEvents + ')'"></span>
+        </div>
+
+        <div class="space-y-2" id="events-container">
+            <template x-for="event in events" :key="event.id || event.url">
+                <a :href="event.url" target="_blank" rel="noopener noreferrer" @click="markRead(event.id)" class="block rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:border-zinc-700 hover:bg-zinc-900 transition-all duration-200">
+                    <div class="flex items-start gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs text-zinc-500" x-text="friendlyTime(event.timestamp)"></p>
+                            <p class="text-sm font-medium text-white truncate" x-text="event.title"></p>
+                            <p class="text-xs text-zinc-400 mt-0.5 truncate" x-text="event.description"></p>
+                        </div>
+                    </div>
+                </a>
+            </template>
+        </div>
+
+        <div x-show="hasMore" class="mt-4 text-center">
+            <button @click="loadMore()" :disabled="loading" class="px-5 py-2 rounded-lg text-sm font-medium text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 transition-colors disabled:opacity-50 cursor-pointer">
+                <span x-show="!loading">Load more</span>
+                <span x-show="loading">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Empty state when no category selected -->
+    <div x-show="!category" class="rounded-xl border border-zinc-800 bg-zinc-900/30 p-10 text-center">
+        <p class="text-zinc-500">Select a category above to view events.</p>
+    </div>
 </div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function friendlyTime(iso) {
+    if (!iso) return '';
+    var date = new Date(iso);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    var timeStr = date.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+    if (date >= today) return 'today, ' + timeStr;
+    if (date >= yesterday) return 'yesterday, ' + timeStr;
+    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+}
+
+function getCookie(name) {
+    var cookies = document.cookie.split('; ');
+    for (var i = 0; i < cookies.length; i++) {
+        var cookie = cookies[i].split('=');
+        if (cookie[0] === name) return cookie[1] || '';
+    }
+    return null;
+}
+
+function eventsPage() {
+    return {
+        category: '{{ active_category|escapejs }}',
+        events: [],
+        categoryLabel: '',
+        totalEvents: 0,
+        hasMore: false,
+        page: 1,
+        loading: false,
+        categories: {},
+        init() {
+            var cat = this.category;
+            if (cat) {
+                this.selectCategory(cat);
+            }
+        },
+        selectCategory(cat) {
+            this.category = cat;
+            this.page = 1;
+            this.events = [];
+            this.hasMore = false;
+            this.totalEvents = 0;
+            // Find label
+            var labels = {
+                lives: 'Live Subdomains', http: 'HTTP Services',
+                bughound: 'Program Changes', bxss: 'BXSS Reports',
+                webhook: 'Webhook Hits'
+            };
+            this.categoryLabel = labels[cat] || cat;
+            this.loadEvents(cat, 1);
+        },
+        loadEvents(cat, page) {
+            this.loading = true;
+            var self = this;
+
+            // If first page and we have server-rendered events, use those
+            if (page === 1 && cat === '{{ active_category|escapejs }}' && {{ events|length }} > 0) {
+                {% for e in events %}
+                self.events.push({
+                    id: '{{ e.id|escapejs }}',
+                    timestamp: '{{ e.timestamp|date:"c"|escapejs }}',
+                    title: '{{ e.title|escapejs }}',
+                    description: '{{ e.description|escapejs }}',
+                    url: '{{ e.url|escapejs }}'
+                });
+                {% endfor %}
+                self.hasMore = {{ has_more|lower }};
+                self.totalEvents = {{ total_count }};
+                self.loading = false;
+                return;
+            }
+
+            fetch('?category=' + cat + '&api=1&page=' + page)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    data.events.forEach(function(ev) {
+                        self.events.push(ev);
+                    });
+                    self.hasMore = data.has_more;
+                    self.totalEvents = self.totalEvents || (data.page - 1) * {{ per_page }} + data.events.length;
+                    self.loading = false;
+                    self.page = data.page;
+                })
+                .catch(function() { self.loading = false; });
+        },
+        loadMore() {
+            this.loadEvents(this.category, this.page + 1);
+        },
+        goBack() {
+            this.category = '';
+            this.events = [];
+            this.page = 1;
+            this.hasMore = false;
+        },
+        markRead(eventId) {
+            if (!eventId) return;
+            fetch('?', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ category: this.category, event_id: eventId })
+            });
+        }
+    };
+}
+</script>
 {% endblock %}

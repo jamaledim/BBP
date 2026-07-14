@@ -15,7 +15,7 @@ from bbpanel_watch.database.selectors import get_subdomains, get_program_by_scop
 
 from bbpanel_watch.tools import dnsx
 
-from bbpanel_watch.utils import current_time, get_ip_tag
+from bbpanel_watch.utils import current_time
 
 
 if __name__ == "__main__":
@@ -63,12 +63,10 @@ if __name__ == "__main__":
             ips = obj.get("a")
             if not ips:
                 continue
-            tag = get_ip_tag(ips)
             upsert_lives(
                 domain=args.domain,
                 subdomain=obj.get("host"),
                 ips=obj.get("a"),
-                tag=tag,
             )
     else:
         print(f"[{current_time()}] Domain '{args.domain}' does not exist in watchtower")

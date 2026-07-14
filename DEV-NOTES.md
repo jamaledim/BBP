@@ -72,3 +72,28 @@
 - Do NOT convert these to booleans in the config function. Keep them as strings: `os.getenv("KEY", "True")`
 - For the Django settings UI, convert to booleans for checkbox binding, but save as strings
 - Credentials should default to `""` (empty string) not `None` — httpx BasicAuth crashes on None
+
+### Watch Fresh Program ID Type Mismatch
+- `Programs` document stores `program_id` as MongoDB ObjectId; Django `WatchFreshConfig.program_id` is a `CharField`
+- Any dict lookup against a Programs queryset needs explicit `str()`: `{str(p.program_id): p for p in Programs.objects.all()}`
+
+### httpx Binary Conflict
+- Python package `httpx` installs a 161-byte CLI stub at `/usr/local/bin/httpx`
+- Go `httpx_go` binary (51MB) is at `/usr/local/bin/httpx_go`
+- Always use `httpx_go` in watch_fresh tasks; bare `httpx` calls the stub which fails
+- If a third-party script hardcodes `httpx`, symlink or patch the PYTHONPATH
+
+### Celery Queue Management
+- 3 queues: `celery` (concurrency=2), `bughound` (concurrency=1), `watch_fresh` (concurrency=1)
+- `pool_restart` is NOT enabled — code reload requires `kill` + manual restart of the main celery PID
+- Workers run via `worker_entrypoint.sh` using `&` + `wait` in the same container
+- To restart one queue's worker:
+  ```bash
+  docker exec bbpanel-celery kill <wf_worker_main_pid>
+  docker exec -d -w /app/django_app bbpanel-celery nohup celery -A worker worker --concurrency=1 -Q watch_fresh --hostname=wf_worker@%h > /tmp/wf.log 2>&1
+  ```
+
+### Watch Fresh Interval Precision
+- Celery Beat runs `tick_watch_fresh` every 15 minutes, creating a ±15 min boundary effect
+- `tick_watch_fresh` evaluates `is_due()` by comparing `last_run + interval <= now`; the beat schedule granularity means a task can be up to 14:59 late before the next tick
+- This is acceptable for freshness scanning (hour-scale intervals) but not for minute-precision schedules

@@ -22,7 +22,21 @@ if __name__ == "__main__":
 
     if program:
         print(f"[{current_time()}] running Subfinder module for '{domain}'")
-        subs = subfinder(domain)
+        provider_config = os.getenv("SUBFINDER_PROVIDER_CONFIG", "")
+        provider_config_path = None
+        if provider_config:
+            import tempfile
+            tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False)
+            tmp.write(provider_config)
+            tmp.close()
+            provider_config_path = tmp.name
+            print(f"[{current_time()}] using provider config: {provider_config_path}")
+        try:
+            subs = subfinder(domain, provider_config=provider_config_path)
+        finally:
+            if provider_config_path and os.path.exists(provider_config_path):
+                os.unlink(provider_config_path)
+                print(f"[{current_time()}] cleaned up provider config: {provider_config_path}")
         for sub in subs:
             if re.search(r"\.\s*" + re.escape(domain), sub, re.IGNORECASE):
                 upsert_subdomain(program.program_name, sub, "subfinder", from_domain=domain)

@@ -26,4 +26,7 @@ urlpatterns = [
     path("tracking/delete", views.DeletePeriodicView.as_view(), name="delete_periodic"),
     path("scan-all", views.ScanAllView.as_view(), name="scan_all"),
     path("scan-periodic", views.PeriodicScanView.as_view(), name="scan_periodic"),
+    path("watch-fresh/", views.WatchFreshView.as_view(), name="watch_fresh"),
+    path("watch-fresh/<uuid:program_id>/", views.WatchFreshConfigDetailView.as_view(), name="watch_fresh_config"),
+    path("watch-fresh/<int:log_id>/", views.WatchFreshDetailView.as_view(), name="watch_fresh_detail"),
 ]

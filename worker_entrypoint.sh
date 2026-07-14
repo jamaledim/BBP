@@ -17,10 +17,15 @@ scan_worker_pid=$!
 celery -A worker worker --loglevel=info --concurrency=1 -Q bughound --hostname=bh_worker@%h &
 bh_worker_pid=$!
 
+# Watch Fresh worker: freshness scans, concurrency=1 to avoid stampeding
+celery -A worker worker --loglevel=info --concurrency=1 -Q watch_fresh --hostname=wf_worker@%h &
+wf_worker_pid=$!
+
 celery -A worker beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler &
 beat_pid=$!
 
 # Wait for all to exit
 wait $scan_worker_pid
 wait $bh_worker_pid
+wait $wf_worker_pid
 wait $beat_pid

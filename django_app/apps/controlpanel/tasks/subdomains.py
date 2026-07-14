@@ -50,13 +50,18 @@ def passive_scan(providers, scope, scan_id=None):
     if not providers or not scope:
         raise ValidationError(f"Error accured: providers: {providers}, scope: {scope}")
     failed = 0
-    chaos_token = config().get("subdomain_enumeration", {}).get("passive", {}).get("tokens", {}).get("chaos", "")
+    cfg = config()
+    chaos_token = cfg.get("subdomain_enumeration", {}).get("passive", {}).get("tokens", {}).get("chaos", "")
     for provider in providers:
         if provider not in VALID_PROVIDERS:
             raise ValidationError(f"Invalid provider '{provider}'. Must be: {', '.join(VALID_PROVIDERS)}")
         _set_current_step(scan_id, f"Running {provider}")
         if provider == "chaos":
             os.environ["CHAOS_TOKEN"] = chaos_token or ""
+        if provider == "subfinder":
+            from django_app.apps.controlpanel.models import GlobalSetting
+            subfinder_config = GlobalSetting.get("subfinder_provider_config") or ""
+            os.environ["SUBFINDER_PROVIDER_CONFIG"] = subfinder_config
         result = run_and_log(scan_id, f"python {str(watch_path)}/enum/watch_{provider}.py {scope}")
         if result is False:
             failed += 1

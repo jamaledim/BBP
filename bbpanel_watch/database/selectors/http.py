@@ -10,6 +10,8 @@ def get_http_services(
     program=None,
     scope=None,
     provider=None,
+    subdomain=None,
+    search=None,
     title=None,
     status=None,
     tech=None,
@@ -24,11 +26,15 @@ def get_http_services(
         filters["program_name"] = program
     if scope:
         filters["scope"] = scope
+    if subdomain:
+        filters["subdomain"] = subdomain
+    if search:
+        filters["subdomain__icontains"] = search
     if fresh:
         twenty_four_hours_ago = datetime.now() - timedelta(hours=24)
         filters["created_date__gte"] = twenty_four_hours_ago
     if provider:
-        subdomains = Subdomains.objects(providers=[provider])
+        subdomains = Subdomains.objects(providers=provider)
         sub_urls = [sub.subdomain for sub in subdomains]
         filters["subdomain__in"] = sub_urls
     if title:

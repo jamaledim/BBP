@@ -42,3 +42,4 @@ DiscordWebhook
 tenacity
 deepdiff
 pyTelegramBotAPI
+PyYAML==6.0.3

@@ -733,9 +733,12 @@ function settingsModal() {
     showModal: false,
     maxActiveJobs: 1,
     discordWebhookUrl: '',
+    bxssWebhookUrl: '',
+    webhookWebhookUrl: '',
     discordNotifications: true,
     githubTokens: '',
     chaosToken: '',
+    subfinderProviderConfig: '',
 
     init() {
       window.addEventListener('open-settings-modal', async () => {
@@ -745,9 +748,12 @@ function settingsModal() {
             const d = await resp.json();
             this.maxActiveJobs = d.max_active_jobs;
             this.discordWebhookUrl = d.scan_discord_webhook_url || '';
+            this.bxssWebhookUrl = d.bxss_discord_webhook_url || '';
+            this.webhookWebhookUrl = d.webhook_discord_webhook_url || '';
             this.discordNotifications = d.discord_notifications !== 'false';
             this.githubTokens = d.github_tokens || '';
             this.chaosToken = d.chaos_token || '';
+            this.subfinderProviderConfig = d.subfinder_provider_config || '';
           }
         } catch (e) {}
         this.showModal = true;
@@ -762,9 +768,12 @@ function settingsModal() {
           body: JSON.stringify({
             max_active_jobs: parseInt(this.maxActiveJobs),
             scan_discord_webhook_url: this.discordWebhookUrl,
+            bxss_discord_webhook_url: this.bxssWebhookUrl,
+            webhook_discord_webhook_url: this.webhookWebhookUrl,
             discord_notifications: this.discordNotifications,
             github_tokens: this.githubTokens,
             chaos_token: this.chaosToken,
+            subfinder_provider_config: this.subfinderProviderConfig,
           })
         });
         const data = await resp.json();

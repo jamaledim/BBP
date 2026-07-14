@@ -102,6 +102,8 @@ Scheduled externally (cron). Pipeline in order:
 | `HookHit` | `webhook` | Blind HTTP request captures (full raw request, IP, headers) |
 | `ScanJob` | `controlpanel` | Scan job lifecycle (queued→running→success/failed) |
 | `ScanResult` | `controlpanel` | Per-job scan output data |
+| `WatchFreshConfig` | `controlpanel` | Watch Fresh program config (live/http job types, interval, targets, manual/auto mode) |
+| `WatchFreshLog` | `controlpanel` | Watch Fresh run history (start/end times, resolved/probed counts, status) |
 | `UploadedFile` | `filemanager` | File uploads with SHA-256 checksums, MIME detection |
 
 ### MongoDB (MongoEngine ODM)
@@ -121,15 +123,30 @@ Scheduled externally (cron). Pipeline in order:
 ### Result Backend: `redis://bbpanel-tasks-redis:6379/1`
 ### Beat Scheduler: `django_celery_beat.schedulers.DatabaseScheduler`
 
+### Queue Architecture
+
+3 worker queues run in the `bbpanel-celery` container:
+
+| Queue | Worker Hostname | Concurrency | Purpose |
+|---|---|---|---|
+| `celery` | `scan_worker` | 2 | On-demand scan jobs (enumeration, DNS, HTTP, nuclei) |
+| `bughound` | `bh_worker` | 1 | BugHound platform fetch tasks |
+| `watch_fresh` | `wf_worker` | 1 | Watch Fresh periodic freshness scans |
+
+Workers run via `worker_entrypoint.sh` using `&` + `wait`. There is no `pool_restart` — to reload code, kill the main celery PID for that queue and restart it manually.
+
 ### Core Tasks
 
-| Task | File | Description |
-|---|---|---|
-| `passive_scan` | `controlpanel/tasks/subdomains.py` | Shells out to bbpanel_watch enumeration scripts (crtsh, subfinder, chaos, github, abuseipdb, wayback, gau) |
-| `active_scan` | `controlpanel/tasks/subdomains.py` | Shells out to static/dynamic DNS brute-force |
-| `scan_lives` | `controlpanel/tasks/lives.py` | Shells out to DNS resolution |
-| `scan_http_services` | `controlpanel/tasks/http.py` | Shells out to HTTP probing |
-| `on_job_finish` | `controlpanel/tasks/notification.py` | Chord callback marking `ScanJob` as done |
+| Task | Queue | File | Description |
+|---|---|---|---|
+| `passive_scan` | `celery` | `controlpanel/tasks/subdomains.py` | Shells out to bbpanel_watch enumeration scripts (crtsh, subfinder, chaos, github, abuseipdb, wayback, gau) |
+| `active_scan` | `celery` | `controlpanel/tasks/subdomains.py` | Shells out to static/dynamic DNS brute-force |
+| `scan_lives` | `celery` | `controlpanel/tasks/lives.py` | Shells out to DNS resolution |
+| `scan_http_services` | `celery` | `controlpanel/tasks/http.py` | Shells out to HTTP probing |
+| `on_job_finish` | `celery` | `controlpanel/tasks/notification.py` | Chord callback marking `ScanJob` as done |
+| `run_watch_fresh` | `watch_fresh` | `controlpanel/tasks/watch_fresh.py` | Runs dnsx + httpx_go on a program's subdomains, outputs to WatchFreshLog |
+| `tick_watch_fresh` | `watch_fresh` | `controlpanel/tasks/watch_fresh.py` | Celery beat tick: evaluates all WatchFreshConfig entries and dispatches `run_watch_fresh` when interval elapsed |
+| `bughound_fetch` | `bughound` | `controlpanel/tasks/bughound_fetch.py` | Periodic fetch: iterates BugHound DB, calls platform APIs, reports changes |
 
 ### Job Orchestration (`broker.py`)
 - `queue_job()` creates a Celery chord:
@@ -179,7 +196,9 @@ bbpanel_watch/
 
 ### External Tools (binaries in `bin/`)
 
-`subfinder`, `dnsx`, `httpx_go`, `nuclei`, `shuffledns`, `massdns`, `gau`, `waybackurls`, `unfurl`, `github-subdomains`, `crunch`, `naabu`, `cut-cdn`
+`subfinder`, `dnsx`, `httpx_go`, `nuclei`, `shuffledns`, `massdns`, `gau`, `waybackurls`, `unfurl`, `github-subdomains`, `crunch`, `naabu`
+
+> **⚠ httpx vs httpx_go**: The celery image also contains a 161-byte Python CLI stub at `/usr/local/bin/httpx` (from the `httpx` PyPI package) which shadows the 51MB Go binary. Any code calling bare `httpx` runs the broken Python stub. Always use `httpx_go` explicitly for HTTP probing.
 
 ### Integration with Django
 - Shared `.env` and configuration
@@ -208,6 +227,14 @@ bbpanel_watch/
 4. XHR POSTs data to `bx.domain/report`
 5. `Report` model saves data, Discord notification sent
 6. Attacker views reports in Dashboard BXSS inbox
+
+### Flow 4: Watch Fresh — Continuous Freshness Scanning
+1. Admin configures a program via `/cp/watch-fresh/` (job type: `live` or `http`, interval, optional manual targets)
+2. Celery Beat runs `tick_watch_fresh` every 15 minutes
+3. Tick evaluates each `WatchFreshConfig`: if interval elapsed since last `WatchFreshLog`, dispatches `run_watch_fresh`
+4. For `live` jobs: resolves the program's subdomains via `dnsx -a`, upserts to `LiveSubdomains` with source `watch_fresh`, sends Discord notification on new/changed
+5. For `http` jobs: probes hosts via `httpx_go -json -tech-detect`, upserts to `Http` with change detection, sends Discord notification on new/changed
+6. Results logged in `WatchFreshLog`, viewable at `/cp/watch-fresh/<program_id>/detail/`
 
 ### Flow 3: Webhook (OOB) Capture
 1. Attacker places a callback URL like `http://something.hook.domain/xyz` in a vulnerable input
@@ -239,6 +266,10 @@ bbpanel_watch/
 | Root URLs | `django_app/core/urls.py` |
 | Host Routing | `django_app/core/hosts.py` |
 | Celery App | `django_app/worker/celery.py` |
+| Watch Fresh Tasks | `django_app/apps/controlpanel/tasks/watch_fresh.py` |
+| Watch Fresh Views | `django_app/apps/controlpanel/views/watch_fresh.py` |
+| Watch Fresh Config Model | `django_app/apps/controlpanel/models/watch_fresh_config.py` |
+| Watch Fresh Log Model | `django_app/apps/controlpanel/models/watch_fresh_log.py` |
 | ASGI (WebSocket) | `django_app/core/asgi.py` |
 | Docker Compose | `docker-compose.yaml` |
 | Django Dockerfile | `Dockerfile.django` |

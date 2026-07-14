@@ -5,7 +5,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from bbpanel_watch.database.services import upsert_subdomain
 from bbpanel_watch.database.selectors import get_program_by_scope
-from bbpanel_watch.tools import chaos as chaos_tool
+from bbpanel_watch.tools.chaos import chaos as chaos_tool
 from bbpanel_watch.utils import current_time
 
 

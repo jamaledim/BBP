@@ -38,7 +38,7 @@ def create_hook_hit(request):
             rawHTTPRequest = rawHTTPRequest
         )
         new_hook_hit.save()
-        send_to_discord(message=f"New Webhook Hit from `{requestIp}`")
+        send_to_discord(message=f"New Webhook Hit from `{requestIp}`", key="webhook_discord_webhook_url")
         logger.debug("New webhook hit saved.")
     
     return JsonResponse({"code": 200, "message": f"ok"})

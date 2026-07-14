@@ -29,6 +29,22 @@
                     placeholder="https://discord.com/api/webhooks/...">
             </div>
 
+            <div>
+                <label class="block text-sm font-medium text-zinc-300 mb-1.5">BXSS Discord Webhook URL</label>
+                <p class="text-xs text-zinc-500 mb-2">Optional separate webhook for blind XSS hit notifications</p>
+                <input type="text" x-model="bxssWebhookUrl"
+                    class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                    placeholder="https://discord.com/api/webhooks/...">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-zinc-300 mb-1.5">Webhook Discord Webhook URL</label>
+                <p class="text-xs text-zinc-500 mb-2">Optional separate webhook for inbound webhook hit notifications</p>
+                <input type="text" x-model="webhookWebhookUrl"
+                    class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                    placeholder="https://discord.com/api/webhooks/...">
+            </div>
+
             <hr class="border-zinc-800">
 
             <div>
@@ -45,6 +61,16 @@
                 <input type="text" x-model="chaosToken"
                     class="block w-full h-11 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
                     placeholder="Your chaos token">
+            </div>
+
+            <hr class="border-zinc-800">
+
+            <div>
+                <label class="block text-sm font-medium text-zinc-300 mb-1.5">Subfinder Provider Config</label>
+                <p class="text-xs text-zinc-500 mb-2">YAML config with API keys for premium subfinder sources (passed via <code>-pc</code>). See <code>subfinder-example-provider-config.yaml</code> for format.</p>
+                <textarea x-model="subfinderProviderConfig" rows="8"
+                    class="block w-full rounded-lg border border-zinc-700 bg-zinc-800/50 px-3.5 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none font-mono"
+                    placeholder="shodan:&#10;  - your-shodan-api-key&#10;censys:&#10;  - your-censys-api-key"></textarea>
             </div>
 
             <div class="flex justify-end gap-3 pt-2">

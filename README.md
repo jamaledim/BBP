@@ -92,7 +92,7 @@ All application settings are managed through the web UI — no `.env` edits need
 | `nginx-reverse_proxy` | 80, 443 | Reverse proxy, static assets |
 | `watch-mongo` | 27017 | MongoDB — asset data, BugHound program data |
 | `bbpanel-tasks-redis` | 6379 | Celery broker + result backend |
-| `bbpanel-celery` | — | Celery worker + beat (runs scans, BugHound fetches) |
+| `bbpanel-celery` | — | Celery worker + beat (3 queues: `celery` concurrency=2, `bughound` concurrency=1, `watch_fresh` concurrency=1) |
 
 ### Django Apps
 
@@ -118,9 +118,17 @@ The scanner runs as Celery tasks or cron jobs. Pipeline order:
 
 Results stored in MongoDB (`bbpanel-watch` database), displayed in the dashboard.
 
+### Watch Fresh (`django_app/apps/controlpanel/tasks/watch_fresh.py`)
+
+Continuous freshness scanning for program subdomains. Configured per-program at `/cp/watch-fresh/`:
+- **Live jobs**: DNS-resolve all known subdomains via `dnsx -a`, detect new live hosts
+- **HTTP jobs**: Probe live hosts via `httpx_go -json -tech-detect`, detect changes in status code, title, technologies, response hash, IPs
+- Scheduled via Celery Beat (every 15 min tick), runs on dedicated `watch_fresh` queue with concurrency=1
+- Discord notifications sent on new/changed assets
+
 ### BugHound (`BugHound/`)
 
-Monitors program changes across 4 bug bounty platforms. Detect changes include:
+Monitors program changes across 4 bug bounty platforms. Detected changes include:
 
 - **New programs** launched
 - **State changes** (open → paused, etc.)
@@ -149,7 +157,10 @@ bbpanel/
 │   ├── worker/                  # Celery app init
 │   └── apps/
 │       ├── dashboard/           # Main UI views + templates
-│       ├── controlpanel/        # Scan jobs, Celery tasks, settings
+│       ├── controlpanel/        # Scan jobs, Celery tasks, settings, Watch Fresh
+│       │   ├── tasks/watch_fresh.py   # Watch Fresh run + tick tasks
+│       │   ├── views/watch_fresh.py   # Watch Fresh config/detail views
+│       │   └── models/watch_fresh_*.py # WatchFreshConfig, WatchFreshLog
 │       ├── bughound/            # BugHound Django integration
 │       ├── authentication/      # User login/logout
 │       ├── bxss/                # Blind XSS capture
@@ -239,4 +250,7 @@ Go to `/dashboard/logs/` to view captured OOB HTTP requests from `*.hook.<domain
 - **Two Discord webhook systems**: `scan_discord_webhook_url` for scan findings, `bughound_discord_webhook_url` for program change notifications.
 - **Job concurrency**: Controlled via `max_active_jobs` in global settings. BugHound fetches and scan jobs share this limit.
 - **Scan order**: `subdomain > lives > http` (reverse-alphabetical priority).
+- **Watch Fresh queue**: Dedicated `watch_fresh` queue with concurrency=1. Runs independently of on-demand scan jobs.
+- **httpx vs httpx_go**: The container has a Python `httpx` stub (161B) that shadows the Go `httpx_go` binary (51MB). Always use `httpx_go`.
+- **Celery code reload**: `pool_restart` is not enabled. After editing task code, copy with `docker cp` and kill+restart the relevant worker PID.
 - **See `PROJECT-OVERVIEW.md`** for detailed architectural documentation.

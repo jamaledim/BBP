@@ -413,9 +413,12 @@ class GlobalSettingsView(View):
         return JsonResponse({
             "max_active_jobs": int(GlobalSetting.get("max_active_jobs", 1)),
             "scan_discord_webhook_url": GlobalSetting.get("scan_discord_webhook_url") or "",
+            "bxss_discord_webhook_url": GlobalSetting.get("bxss_discord_webhook_url") or "",
+            "webhook_discord_webhook_url": GlobalSetting.get("webhook_discord_webhook_url") or "",
             "discord_notifications": GlobalSetting.get("discord_notifications", "true"),
             "github_tokens": GlobalSetting.get("github_tokens") or "",
             "chaos_token": GlobalSetting.get("chaos_token") or "",
+            "subfinder_provider_config": GlobalSetting.get("subfinder_provider_config") or "",
         })
 
     def post(self, request):
@@ -429,10 +432,20 @@ class GlobalSettingsView(View):
                     return JsonResponse({"message": "Max jobs must be between 1 and 50."}, status=400)
                 GlobalSetting.set("max_active_jobs", val)
 
-            for key in ["scan_discord_webhook_url", "github_tokens", "chaos_token"]:
+            for key in ["scan_discord_webhook_url", "bxss_discord_webhook_url", "webhook_discord_webhook_url", "github_tokens", "chaos_token"]:
                 if key in data:
                     val = str(data[key]).strip()
                     GlobalSetting.set(key, val)
+
+            if "subfinder_provider_config" in data:
+                val = data["subfinder_provider_config"]
+                if val:
+                    try:
+                        import yaml
+                        yaml.safe_load(val)
+                    except yaml.YAMLError:
+                        return JsonResponse({"message": "Subfinder provider config is not valid YAML."}, status=400)
+                GlobalSetting.set("subfinder_provider_config", val)
 
             if "discord_notifications" in data:
                 GlobalSetting.set("discord_notifications", "true" if data["discord_notifications"] else "false")
@@ -460,7 +473,7 @@ class ResultsView(View):
             return JsonResponse({"subdomains": [s.subdomain for s in items]}, safe=False)
         if data_type == "lives":
             items = list(get_lives(program=program_name, limit=100, page=1))
-            return JsonResponse({"lives": [{"subdomain": s.subdomain, "ips": s.ips, "tag": s.tag, "providers": s.providers} for s in items]}, safe=False)
+            return JsonResponse({"lives": [{"subdomain": s.subdomain, "ips": s.ips, "providers": s.providers} for s in items]}, safe=False)
         if data_type == "http":
             items = list(get_http_services(program=program_name, limit=100, page=1))
             return JsonResponse({"http": [{"subdomain": s.subdomain, "title": s.title, "status_code": s.status_code, "tech": s.tech} for s in items]}, safe=False)
@@ -512,10 +525,14 @@ class DataDetailView(View):
         page = int(request.GET.get("page", 1))
         limit = self.PAGE_SIZE
         fresh = request.GET.get("fresh") == "1"
+        target_subdomain = request.GET.get("subdomain") or ""
+        search_query = request.GET.get("search") or ""
+        status_filter = request.GET.get("status") or ""
+        provider_filter = request.GET.get("provider") or ""
 
         if data_type == "subdomains":
-            count = get_subdomains(program=program_name, fresh=fresh, count=True)
-            items = list(get_subdomains(program=program_name, fresh=fresh, limit=limit, page=page))
+            count = get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, count=True)
+            items = list(get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, limit=limit, page=page))
             headers = ["Subdomain", "Scope", "Providers", "Created", "Last Updated"]
             rows = [
                 [s.subdomain, s.scope or "—", ", ".join(s.providers or []),
@@ -525,11 +542,11 @@ class DataDetailView(View):
             ]
             extra = "subdomains"
         elif data_type == "lives":
-            count = get_lives(program=program_name, fresh=fresh, count=True)
-            items = list(get_lives(program=program_name, fresh=fresh, limit=limit, page=page))
-            headers = ["Subdomain", "IPs", "Tag", "Providers", "Scope", "Created", "Last Updated"]
+            count = get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, count=True)
+            items = list(get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, limit=limit, page=page))
+            headers = ["Subdomain", "IPs", "Providers", "Scope", "Created", "Last Updated"]
             rows = [
-                [s.subdomain, ", ".join(s.ips or []), s.tag or "—",
+                [s.subdomain, ", ".join(s.ips or []),
                  ", ".join(s.providers or []), s.scope or "—",
                  s.created_at.isoformat() if hasattr(s, 'created_at') and s.created_at else
                  s.created_date.isoformat() if s.created_date else "",
@@ -538,8 +555,8 @@ class DataDetailView(View):
             ]
             extra = "lives"
         elif data_type == "http":
-            count = get_http_services(program=program_name, fresh=fresh, count=True)
-            items = list(get_http_services(program=program_name, fresh=fresh, limit=limit, page=page))
+            count = get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, count=True)
+            items = list(get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, limit=limit, page=page))
             headers = ["Subdomain", "Title", "Status", "Tech", "URL", "Created", "Last Updated"]
             rows = [
                 [s.subdomain, s.title or "—", s.status_code,
@@ -554,6 +571,8 @@ class DataDetailView(View):
 
         total_pages = max(1, (count + limit - 1) // limit)
 
+        available_providers = program_data.get("config", {}).get("subdomain", {}).get("passive_providers", [])
+
         context = {
             "program": program_data,
             "data_type": data_type,
@@ -565,6 +584,11 @@ class DataDetailView(View):
             "prev_page": page - 1 if page > 1 else None,
             "next_page": page + 1 if page < total_pages else None,
             "extra": extra,
+            "target_subdomain": target_subdomain,
+            "search_query": search_query,
+            "status_filter": status_filter,
+            "provider_filter": provider_filter,
+            "available_providers": available_providers,
         }
         return render(request, "controlpanel/data_detail.html", context=context)
 
@@ -794,13 +818,38 @@ class GlobalTrackingView(View):
                     return JsonResponse(result, safe=False)
                 except Exception:
                     return JsonResponse([], safe=False)
+            elif data_type == "wf":
+                from django_app.apps.controlpanel.models import WatchFreshLog
+                from bbpanel_watch.database.selectors import get_program_by_id as _get_pb
+                offset = (page - 1) * self.PAGE_SIZE
+                logs = WatchFreshLog.objects.all().order_by("-ran_at")[offset:offset + self.PAGE_SIZE]
+                result = []
+                for l in logs:
+                    pid = l.config.program_id
+                    prog = _get_pb(program_id=pid)
+                    pname = (getattr(prog, 'name', None) or getattr(prog, 'program_name', None)) if prog else None
+                    result.append({
+                        "id": l.id, "mode": l.mode, "program_id": pid,
+                        "job_type": l.config.job_type,
+                        "program_display": pname or pid[:8],
+                        "items_targeted": l.items_targeted, "items_found": l.items_found,
+                        "duration_sec": l.duration_sec, "status": l.status,
+                        "ran_at": l.ran_at.isoformat() if l.ran_at else None,
+                        "targeted_assets": l.targeted_assets or [],
+                    })
+                return JsonResponse(result, safe=False)
             elif data_type == "counts":
                 bh_count = 0
                 try:
                     from django_app.apps.bughound.models import BughoundLog
                     bh_count = BughoundLog.objects.count()
                 except Exception: pass
-                return JsonResponse({"scan": ScanJob.objects.count(), "bh": bh_count})
+                wf_count = 0
+                try:
+                    from django_app.apps.controlpanel.models import WatchFreshLog
+                    wf_count = WatchFreshLog.objects.count()
+                except Exception: pass
+                return JsonResponse({"scan": ScanJob.objects.count(), "bh": bh_count, "wf": wf_count})
 
         scan_jobs = list(ScanJob.objects.all().order_by("-created_at")[:50])
         programs = {str(p.program_id): p for p in get_all_programs()}
@@ -848,6 +897,7 @@ class GlobalTrackingView(View):
             from datetime import timedelta
             raw_tasks = list(PeriodicTask.objects.filter(name__startswith="periodic-").order_by("-last_run_at")[:20])
             raw_tasks += list(PeriodicTask.objects.filter(name__contains="bughound").order_by("-last_run_at")[:5])
+            raw_tasks += list(PeriodicTask.objects.filter(task__contains="watch_fresh").order_by("-last_run_at")[:5])
             for t in raw_tasks:
                 next_run = None
                 if t.last_run_at and t.interval:
@@ -874,8 +924,33 @@ class GlobalTrackingView(View):
                 elif "bughound" in t.name.lower():
                     display["name"] = "BugHound Fetch"
                     display["task"] = "Bulletin Board Sync"
+                elif "watch" in t.name.lower() and "fresh" in t.name.lower():
+                    display["name"] = "Watch Fresh Tick"
+                    display["task"] = "Re-fresh Watch Jobs"
                 display["raw_name"] = t.name
                 recurring_tasks.append(display)
+        except Exception:
+            pass
+
+        # Add WatchFreshConfig user-configured intervals
+        try:
+            from django_app.apps.controlpanel.models import WatchFreshConfig, WatchFreshLog
+            from datetime import timedelta
+            for cfg in WatchFreshConfig.objects.order_by("-updated_at"):
+                prog = get_program_by_id(program_id=cfg.program_id)
+                pname = (getattr(prog, 'name', None) or getattr(prog, 'program_name', None) or cfg.program_id[:8]) if prog else cfg.program_id[:8]
+                last_log = WatchFreshLog.objects.filter(config=cfg).order_by("-ran_at").first()
+                last_run = last_log.ran_at if last_log else None
+                next_run = (last_run + timedelta(minutes=cfg.interval_minutes)) if last_run else None
+                recurring_tasks.append({
+                    "name": f"{pname} — {cfg.job_type}",
+                    "task": "Watch Fresh",
+                    "interval": f"every {cfg.interval_minutes} minute{'s' if cfg.interval_minutes != 1 else ''}",
+                    "last_run_at": last_run,
+                    "next_run_at": next_run,
+                    "enabled": cfg.status == "active",
+                    "raw_name": "",
+                })
         except Exception:
             pass
 
@@ -913,90 +988,547 @@ class DeletePeriodicView(View):
     login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch"
 )
 class EventsView(View):
-    def get(self, request):
-        events = []
+    PER_PAGE = 20
 
-        from django_app.apps.bughound.models import BughoundChange
-        for change in BughoundChange.objects.all()[:30]:
-            events.append({
-                "type": "bughound",
-                "icon": "bg-purple-500",
-                "timestamp": change.created_at,
-                "title": f"{change.platform.title()} — {change.program_name}",
-                "description": f"{change.change_type} change",
-                "url": reverse("bughound:change_detail", args=[change.id]),
-            })
-
-        from django_app.apps.bxss.models import Report
-        for report in Report.objects.all()[:30]:
-            events.append({
-                "type": "bxss",
-                "icon": "bg-emerald-500",
-                "timestamp": report.timestamp,
-                "title": "BXSS Hit",
-                "description": report.origin,
-                "url": reverse("dashboard:report_info_by_id", args=[report.id]),
-            })
-
-        from django_app.apps.webhook.models import HookHit
-        for hit in HookHit.objects.all()[:30]:
-            events.append({
-                "type": "webhook",
-                "icon": "bg-amber-500",
-                "timestamp": hit.timestamp,
-                "title": f"{hit.requestMethod} {hit.requestedUrl}",
-                "description": f"IP: {hit.requestIp}",
-                "url": reverse("dashboard:log_details", args=[hit.id]),
-            })
-
-        from django_app.apps.controlpanel.models import ScanJob
-        for job in ScanJob.objects.filter(scan_type__in=["lives", "http"]).order_by("-created_at")[:30]:
-            scan_label = dict(ScanJob.SCAN_TYPES).get(job.scan_type, job.scan_type)
-            events.append({
-                "type": "scan",
-                "icon": "bg-sky-500",
-                "timestamp": job.created_at,
-                "title": f"{scan_label} — {job.program_id}",
-                "description": f"{job.status} · {job.finished_at or ''}",
-                "url": reverse("controlpanel:job_detail", args=[job.program_id]),
-            })
-
+    def _get_newest_timestamp(self, category):
         from django.utils.timezone import make_aware
         from django.utils import timezone
-        from bbpanel_watch.database.models import LiveSubdomains, Programs
-        for live in LiveSubdomains.objects.order_by("-created_date")[:20]:
-            prog = Programs.objects(program_name=live.program_name).first()
-            ts = live.created_date
-            if ts and timezone.is_naive(ts):
-                ts = make_aware(ts)
-            events.append({
-                "type": "lives",
-                "icon": "bg-cyan-500",
-                "timestamp": ts,
-                "title": live.subdomain,
-                "description": f"New live subdomain · {live.program_name}",
-                "url": reverse("controlpanel:data_detail", args=[str(prog.program_id), "lives"]) if prog else "",
+        from bbpanel_watch.database.models import LiveSubdomains, Http
+
+        if category == "lives":
+            item = LiveSubdomains.objects.order_by("-created_date").first()
+            if item and item.created_date:
+                ts = item.created_date
+                return make_aware(ts) if timezone.is_naive(ts) else ts
+        elif category == "http":
+            item = Http.objects.order_by("-last_update").first()
+            if item and item.last_update:
+                ts = item.last_update
+                return make_aware(ts) if timezone.is_naive(ts) else ts
+        elif category == "bughound":
+            from django_app.apps.bughound.models import BughoundChange
+            item = BughoundChange.objects.order_by("-created_at").first()
+            if item and item.created_at:
+                return item.created_at
+        elif category == "bxss":
+            from django_app.apps.bxss.models import Report
+            item = Report.objects.order_by("-timestamp").first()
+            if item and item.timestamp:
+                return item.timestamp
+        elif category == "webhook":
+            from django_app.apps.webhook.models import HookHit
+            item = HookHit.objects.order_by("-timestamp").first()
+            if item and item.timestamp:
+                return item.timestamp
+        return None
+
+    def _mark_viewed(self, request, category):
+        viewed = request.session.get("event_viewed", {})
+        from django.utils.timezone import now
+        viewed[category] = now().isoformat()
+        request.session["event_viewed"] = viewed
+
+    def _get_unread_count(self, request, category):
+        viewed = request.session.get("event_viewed", {})
+        last_viewed = viewed.get(category)
+
+        event_read = request.session.get("event_read", {})
+        read_ids = event_read.get(category, [])
+        read_count = len(read_ids)
+
+        if not last_viewed:
+            return max(0, self._get_total_count(category) - read_count)
+
+        from django.utils.timezone import make_aware, is_naive
+        from datetime import datetime
+        try:
+            last_dt = datetime.fromisoformat(last_viewed)
+            if is_naive(last_dt):
+                last_dt = make_aware(last_dt)
+        except Exception:
+            return 0
+
+        # Count actual events newer than last_viewed
+        new_count = self._get_new_count(category, last_dt)
+
+        # Subtract individually read events
+        return max(0, new_count - read_count)
+
+    def _get_total_count(self, category):
+        from bbpanel_watch.database.models import LiveSubdomains, Http
+        if category == "lives":
+            return LiveSubdomains.objects.count()
+        elif category == "http":
+            return Http.objects.count()
+        elif category == "bughound":
+            from django_app.apps.bughound.models import BughoundChange
+            return BughoundChange.objects.count()
+        elif category == "bxss":
+            from django_app.apps.bxss.models import Report
+            return Report.objects.count()
+        elif category == "webhook":
+            from django_app.apps.webhook.models import HookHit
+            return HookHit.objects.count()
+        return 0
+
+    def _get_new_count(self, category, since_dt):
+        from bbpanel_watch.database.models import LiveSubdomains, Http
+        if category == "lives":
+            return LiveSubdomains.objects(created_date__gt=since_dt.replace(tzinfo=None)).count()
+        elif category == "http":
+            return Http.objects(last_update__gt=since_dt.replace(tzinfo=None)).count()
+        elif category == "bughound":
+            from django_app.apps.bughound.models import BughoundChange
+            return BughoundChange.objects.filter(created_at__gt=since_dt).count()
+        elif category == "bxss":
+            from django_app.apps.bxss.models import Report
+            return Report.objects.filter(timestamp__gt=since_dt).count()
+        elif category == "webhook":
+            from django_app.apps.webhook.models import HookHit
+            return HookHit.objects.filter(timestamp__gt=since_dt).count()
+        return 0
+
+    def _clear_all(self, request):
+        from django.utils.timezone import now
+        now_iso = now().isoformat()
+        viewed = {k: now_iso for k in ["lives", "http", "bughound", "bxss", "webhook"]}
+        request.session["event_viewed"] = viewed
+        request.session["event_read"] = {}
+
+    def _fetch_category(self, category, page=1):
+        from django.utils.timezone import make_aware
+        from django.utils import timezone
+        from django.utils.http import urlencode
+        from bbpanel_watch.database.models import LiveSubdomains, Http, Programs
+
+        events = []
+        total = 0
+
+        if category == "lives":
+            qs = LiveSubdomains.objects.order_by("-created_date")
+            total = qs.count()
+            for live in qs.skip((page - 1) * self.PER_PAGE).limit(self.PER_PAGE):
+                prog = Programs.objects(program_name=live.program_name).first()
+                ts = live.created_date
+                if ts and timezone.is_naive(ts):
+                    ts = make_aware(ts)
+                base_url = reverse("controlpanel:data_detail", args=[str(prog.program_id), "lives"]) if prog else ""
+                events.append({
+                    "id": f"lives:{live.id}",
+                    "timestamp": ts.isoformat() if ts else "",
+                    "title": live.subdomain,
+                    "description": f"New live subdomain · {live.program_name}",
+                    "url": f"{base_url}?{urlencode({'subdomain': live.subdomain})}" if prog else "",
+                })
+
+        elif category == "http":
+            qs = Http.objects.order_by("-last_update")
+            total = qs.count()
+            for http in qs.skip((page - 1) * self.PER_PAGE).limit(self.PER_PAGE):
+                ts = http.last_update
+                if ts and timezone.is_naive(ts):
+                    ts = make_aware(ts)
+                ct = http.created_date
+                if ct and timezone.is_naive(ct):
+                    ct = make_aware(ct)
+                is_new = not ct or not ts or (ts - ct).total_seconds() < 5
+                http_prog = Programs.objects(program_name=http.program_name).first()
+                base_url = reverse("controlpanel:data_detail", args=[str(http_prog.program_id), "http"]) if http_prog else ""
+                events.append({
+                    "id": f"http:{http.id}",
+                    "timestamp": ts.isoformat() if ts else "",
+                    "title": http.subdomain if is_new else f"Change — {http.subdomain}",
+                    "description": f"[{http.status_code}] {http.title or 'no title'} · {http.program_name}" if is_new else f"Updated HTTP service · {http.program_name}",
+                    "url": f"{base_url}?{urlencode({'subdomain': http.subdomain})}" if http_prog else "",
+                })
+
+        elif category == "bughound":
+            from django_app.apps.bughound.models import BughoundChange
+            qs = BughoundChange.objects.all().order_by("-created_at")
+            total = qs.count()
+            for change in qs[(page - 1) * self.PER_PAGE:page * self.PER_PAGE]:
+                events.append({
+                    "id": f"bughound:{change.id}",
+                    "timestamp": change.created_at.isoformat() if change.created_at else "",
+                    "title": f"{change.platform.title()} — {change.program_name}",
+                    "description": f"{change.change_type} change",
+                    "url": reverse("bughound:change_detail", args=[change.id]),
+                })
+
+        elif category == "bxss":
+            from django_app.apps.bxss.models import Report
+            qs = Report.objects.all().order_by("-timestamp")
+            total = qs.count()
+            for report in qs[(page - 1) * self.PER_PAGE:page * self.PER_PAGE]:
+                events.append({
+                    "id": f"bxss:{report.id}",
+                    "timestamp": report.timestamp.isoformat() if report.timestamp else "",
+                    "title": "BXSS Hit",
+                    "description": report.origin,
+                    "url": reverse("dashboard:report_info_by_id", args=[report.id]),
+                })
+
+        elif category == "webhook":
+            from django_app.apps.webhook.models import HookHit
+            qs = HookHit.objects.all().order_by("-timestamp")
+            total = qs.count()
+            for hit in qs[(page - 1) * self.PER_PAGE:page * self.PER_PAGE]:
+                events.append({
+                    "id": f"webhook:{hit.id}",
+                    "timestamp": hit.timestamp.isoformat() if hit.timestamp else "",
+                    "title": f"{hit.requestMethod} {hit.requestedUrl}",
+                    "description": f"IP: {hit.requestIp}",
+                    "url": reverse("dashboard:log_details", args=[hit.id]),
+                })
+
+        return events, total
+
+    def get(self, request):
+        from django.utils.timezone import make_aware
+        from django.utils import timezone
+        from bbpanel_watch.database.models import LiveSubdomains, Http, Programs
+        from django.shortcuts import redirect
+
+        # Clear all events
+        if request.GET.get("clear") == "1":
+            self._clear_all(request)
+            return redirect("controlpanel:events")
+
+        category = request.GET.get("category") or ""
+        api = request.GET.get("api") == "1"
+        page = max(1, int(request.GET.get("page", 1)))
+
+        # Category overview counts and unread status
+        categories = {
+            "lives": {"label": "Live Subdomains", "icon": "bg-cyan-500"},
+            "http": {"label": "HTTP Services", "icon": "bg-orange-500"},
+            "bughound": {"label": "Program Changes", "icon": "bg-purple-500"},
+            "bxss": {"label": "BXSS Reports", "icon": "bg-emerald-500"},
+            "webhook": {"label": "Webhook Hits", "icon": "bg-amber-500"},
+        }
+
+        for key in categories:
+            categories[key]["count"] = self._get_total_count(key)
+            categories[key]["unread"] = self._get_unread_count(request, key)
+
+        # API response for load more
+        if api and category and category in categories:
+            events, total = self._fetch_category(category, page)
+            has_more = page * self.PER_PAGE < total
+            return JsonResponse({"events": events, "has_more": has_more, "page": page})
+
+        # Regular page: if category specified, fetch first page and mark as viewed
+        active_events = []
+        total_count = 0
+        if category and category in categories:
+            active_events, total_count = self._fetch_category(category, 1)
+            self._mark_viewed(request, category)
+
+        return render(request, "controlpanel/events.html", {
+            "categories": categories,
+            "active_category": category,
+            "events": active_events,
+            "total_count": total_count,
+            "per_page": self.PER_PAGE,
+            "has_more": self.PER_PAGE < total_count,
+        })
+
+    def post(self, request):
+        import json
+        data = json.loads(request.body)
+        category = data.get("category")
+        event_id = data.get("event_id")
+        if not category or not event_id:
+            return JsonResponse({"ok": False}, status=400)
+        event_read = request.session.setdefault("event_read", {})
+        if category not in event_read:
+            event_read[category] = []
+        if event_id not in event_read[category]:
+            event_read[category].append(event_id)
+            # Cap at 2000 to prevent unbounded growth
+            if len(event_read[category]) > 2000:
+                event_read[category] = event_read[category][-2000:]
+        request.session.modified = True
+        return JsonResponse({"ok": True})
+
+
+@method_decorator(
+    login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch"
+)
+class WatchFreshView(View):
+    template_name = "controlpanel/watch_fresh.html"
+
+    def get(self, request):
+        from django_app.apps.controlpanel.models import WatchFreshConfig, WatchFreshLog
+        from bbpanel_watch.database.models import Programs, Subdomains, LiveSubdomains
+
+        configs_qs = WatchFreshConfig.objects.all().order_by("-updated_at")
+        configured_pids = set(configs_qs.values_list("program_id", flat=True))
+
+        configured_list = []
+        unconfigured_list = []
+        all_programs = {str(p.program_id): p for p in Programs.objects.all()}
+
+        for pid in configured_pids:
+            prog = all_programs.get(pid)
+            if not prog:
+                continue
+            configs = {c.job_type: c for c in WatchFreshConfig.objects.filter(program_id=pid)}
+            for jt in ("live", "http"):
+                cfg = configs.get(jt)
+                if cfg:
+                    if cfg.job_type == "live":
+                        last_log = WatchFreshLog.objects.filter(config=cfg).order_by("-ran_at").first()
+                        cfg._last_log = last_log
+                    else:
+                        last_log = WatchFreshLog.objects.filter(config=cfg).order_by("-ran_at").first()
+                        cfg._last_log = last_log
+            configured_list.append({
+                "program_id": pid,
+                "program_name": prog.program_name,
+                "icon": prog.url.get("icon_url", "") if hasattr(prog, "url") else "",
+                "live": configs.get("live"),
+                "http": configs.get("http"),
             })
 
-        from bbpanel_watch.database.models import Http
-        for http in Http.objects.order_by("-last_update")[:20]:
-            ts = http.last_update
-            if ts and timezone.is_naive(ts):
-                ts = make_aware(ts)
-            ct = http.created_date
-            if ct and timezone.is_naive(ct):
-                ct = make_aware(ct)
-            is_new = not ct or not ts or (ts - ct).total_seconds() < 5
-            http_prog = Programs.objects(program_name=http.program_name).first()
-            events.append({
-                "type": "http",
-                "icon": "bg-orange-500",
-                "timestamp": ts,
-                "title": http.subdomain if is_new else f"Change — {http.subdomain}",
-                "description": f"[{http.status_code}] {http.title or 'no title'} · {http.program_name}" if is_new else f"Updated HTTP service · {http.program_name}",
-                "url": reverse("controlpanel:data_detail", args=[str(http_prog.program_id), "http"]) if http_prog else "",
+        for pid, prog in all_programs.items():
+            if pid not in configured_pids:
+                unconfigured_list.append({
+                    "program_id": pid,
+                    "program_name": prog.program_name,
+                    "icon": prog.url.get("icon_url", "") if hasattr(prog, "url") else "",
+                })
+
+        active_count = configs_qs.filter(status="active").count()
+
+        return render(request, self.template_name, {
+            "configured": configured_list,
+            "unconfigured": unconfigured_list,
+            "active_count": active_count,
+            "total_configured": len(configured_list),
+        })
+
+    def post(self, request):
+        from django_app.apps.controlpanel.models import WatchFreshConfig, WatchFreshTarget
+        from bbpanel_watch.database.models import Subdomains, LiveSubdomains
+        import json
+
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, TypeError):
+            return JsonResponse({"ok": False, "error": "invalid JSON"}, status=400)
+
+        action = data.get("action")
+
+        if action == "activate":
+            program_id = data.get("program_id")
+            job_type = data.get("job_type")
+            mode = data.get("mode")
+            interval = int(data.get("interval", 60))
+            max_per_run = int(data.get("max_per_run", 500))
+            selected_assets = data.get("assets", [])
+
+            if not program_id or job_type not in ("live", "http") or mode not in ("auto", "manual"):
+                return JsonResponse({"ok": False, "error": "invalid params"}, status=400)
+
+            cfg = WatchFreshConfig.objects.filter(program_id=program_id, job_type=job_type).first()
+            if not cfg:
+                cfg = WatchFreshConfig.objects.create(
+                    program_id=program_id, job_type=job_type,
+                    mode=mode, interval_minutes=interval, max_per_run=max_per_run,
+                )
+            cfg.mode = mode
+            cfg.interval_minutes = max(1, min(interval, 1440))
+            cfg.max_per_run = max(10, min(max_per_run, 10000))
+            cfg.status = "active"
+            cfg.last_cursor = None
+            cfg.last_run_at = None
+            cfg.save(update_fields=["mode", "interval_minutes", "max_per_run", "status", "last_cursor", "last_run_at"])
+
+            if mode == "manual" and selected_assets:
+                cfg.targets.all().delete()
+                now_dt = now()
+                for val in selected_assets:
+                    cfg.targets.create(value=val, discovered_at=now_dt)
+
+            from django_app.apps.controlpanel.tasks.watch_fresh import run_watch_fresh
+            if mode == "manual":
+                tids = [str(t.id) for t in cfg.targets.filter(status="active")]
+                run_watch_fresh.delay(str(cfg.id), target_ids=tids)
+            else:
+                run_watch_fresh.delay(str(cfg.id))
+
+            return JsonResponse({"ok": True, "config_id": str(cfg.id)})
+
+        elif action == "deactivate":
+            program_id = data.get("program_id")
+            job_type = data.get("job_type")
+            if not program_id or job_type not in ("live", "http"):
+                return JsonResponse({"ok": False, "error": "program_id and job_type required"}, status=400)
+            cfgs = WatchFreshConfig.objects.filter(program_id=program_id, job_type=job_type)
+            if not cfgs.exists():
+                return JsonResponse({"ok": False, "error": "not found"}, status=404)
+            for cfg in cfgs:
+                cfg.status = "disabled"
+                cfg.last_cursor = None
+                cfg.save(update_fields=["status", "last_cursor"])
+            return JsonResponse({"ok": True})
+
+        elif action == "update_interval":
+            program_id = data.get("program_id")
+            job_type = data.get("job_type")
+            cfg = WatchFreshConfig.objects.filter(program_id=program_id, job_type=job_type).first()
+            if not cfg:
+                return JsonResponse({"ok": False, "error": "not found"}, status=404)
+            val = int(data.get("value", 60))
+            cfg.interval_minutes = max(1, min(val, 1440))
+            cfg.save(update_fields=["interval_minutes"])
+            return JsonResponse({"ok": True, "interval_minutes": cfg.interval_minutes})
+
+        elif action == "update_max_per_run":
+            program_id = data.get("program_id")
+            job_type = data.get("job_type")
+            cfg = WatchFreshConfig.objects.filter(program_id=program_id, job_type=job_type).first()
+            if not cfg:
+                return JsonResponse({"ok": False, "error": "not found"}, status=404)
+            val = int(data.get("value", 500))
+            cfg.max_per_run = max(10, min(val, 10000))
+            cfg.save(update_fields=["max_per_run"])
+            return JsonResponse({"ok": True, "max_per_run": cfg.max_per_run})
+
+        elif action == "fetch_assets":
+            program_id = data.get("program_id")
+            job_type = data.get("job_type")
+            search = data.get("search", "")
+            from bbpanel_watch.database.models import Programs
+            prog = Programs.objects(program_id=program_id).first()
+            if not prog:
+                return JsonResponse({"ok": False, "error": "program not found"}, status=404)
+
+            from datetime import timedelta
+            cutoff = now() - timedelta(hours=24)
+            cutoff_naive = cutoff.replace(tzinfo=None)
+
+            if job_type == "live":
+                qs = Subdomains.objects(program_name=prog.program_name, created_date__gt=cutoff_naive)
+            else:
+                qs = LiveSubdomains.objects(program_name=prog.program_name, created_date__gt=cutoff_naive)
+            if search:
+                qs = qs(subdomain__icontains=search)
+            items = [
+                {"value": s.subdomain, "discovered_at": s.created_date.isoformat() if s.created_date else None}
+                for s in qs.order_by("-created_date").limit(500)
+            ]
+            return JsonResponse({"ok": True, "assets": items})
+
+        return JsonResponse({"ok": False, "error": "unknown action"}, status=400)
+
+
+@method_decorator(
+    login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch"
+)
+class WatchFreshDetailView(View):
+    template_name = "controlpanel/watch_fresh_detail.html"
+
+    def get(self, request, log_id):
+        from django_app.apps.controlpanel.models import WatchFreshLog, WatchFreshConfig, WatchFreshTarget
+        from bbpanel_watch.database.models import Programs
+
+        try:
+            log = WatchFreshLog.objects.get(id=log_id)
+        except WatchFreshLog.DoesNotExist:
+            return HttpResponseNotFound("Log not found")
+
+        cfg = log.config
+        prog = Programs.objects(program_id=cfg.program_id).first()
+        program_name = prog.program_name if prog else cfg.program_id
+
+        # Gather related logs and targets for context
+        recent_logs = WatchFreshLog.objects.filter(config=cfg).order_by("-ran_at")[:20]
+        targets = WatchFreshTarget.objects.filter(config=cfg, status="active")
+
+        targeted_assets = log.targeted_assets or []
+
+        scan_results = []
+        if targeted_assets:
+            if cfg.job_type == "live":
+                from bbpanel_watch.database.models.live_subdomain import LiveSubdomains
+                qs = LiveSubdomains.objects(
+                    program_name=program_name,
+                    subdomain__in=targeted_assets,
+                ).order_by("-last_update")
+                for s in qs:
+                    scan_results.append({
+                        "asset": s.subdomain,
+                        "ips": s.ips or [],
+                        "providers": s.providers or [],
+                        "created_date": s.created_date.isoformat() if s.created_date else None,
+                        "last_update": s.last_update.isoformat() if s.last_update else None,
+                    })
+            elif cfg.job_type == "http":
+                from bbpanel_watch.database.models.http import Http
+                qs = Http.objects(
+                    program_name=program_name,
+                    subdomain__in=targeted_assets,
+                ).order_by("-last_update")
+                for s in qs:
+                    scan_results.append({
+                        "asset": s.subdomain,
+                        "ips": s.ips or [],
+                        "url": s.url or "",
+                        "title": s.title or "",
+                        "status_code": s.status_code or "",
+                        "tech": s.tech or [],
+                        "created_date": s.created_date.isoformat() if s.created_date else None,
+                        "last_update": s.last_update.isoformat() if s.last_update else None,
+                    })
+
+        context = {
+            "log": log,
+            "config": cfg,
+            "program_name": program_name,
+            "recent_logs": recent_logs,
+            "target_count": targets.count(),
+            "targeted_assets": targeted_assets,
+            "scan_results": scan_results,
+            "job_type": cfg.job_type,
+        }
+        return render(request, self.template_name, context=context)
+
+
+@method_decorator(
+    login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch"
+)
+class WatchFreshConfigDetailView(View):
+    template_name = "controlpanel/watch_fresh_config_detail.html"
+
+    def get(self, request, program_id):
+        from django_app.apps.controlpanel.models import WatchFreshConfig, WatchFreshLog, WatchFreshTarget
+        from bbpanel_watch.database.models import Programs
+
+        pid = str(program_id)
+        prog = Programs.objects(program_id=program_id).first()
+        program_name = prog.program_name if prog else pid
+
+        configs = {c.job_type: c for c in WatchFreshConfig.objects.filter(program_id=pid)}
+        jobs = []
+        for jt in ("live", "http"):
+            cfg = configs.get(jt)
+            if not cfg:
+                continue
+            logs = list(WatchFreshLog.objects.filter(config=cfg).order_by("-ran_at")[:15])
+            targets = list(WatchFreshTarget.objects.filter(config=cfg, status="active"))
+            jobs.append({
+                "config": cfg,
+                "logs": logs,
+                "targets": targets,
             })
 
-        events.sort(key=lambda e: e["timestamp"], reverse=True)
+        total_logs = WatchFreshLog.objects.filter(config__program_id=pid).count()
 
-        return render(request, "controlpanel/events.html", {"events": events[:50]})
+        return render(request, self.template_name, {
+            "program_name": program_name,
+            "program_id": pid,
+            "jobs": jobs,
+            "total_logs": total_logs,
+        })

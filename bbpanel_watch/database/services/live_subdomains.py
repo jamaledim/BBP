@@ -11,7 +11,7 @@ def _merge_subdomain_providers(live):
                 live.providers.append(p)
 
 
-def upsert_lives(domain, subdomain, ips, tag, source=None):
+def upsert_lives(domain, subdomain, ips, source=None):
     subdomain = subdomain.lower()
     program = Programs.objects(scopes=domain).first()
     existing = LiveSubdomains.objects(subdomain=subdomain).first()
@@ -21,7 +21,6 @@ def upsert_lives(domain, subdomain, ips, tag, source=None):
         ips.sort()
         if ips != existing.ips:
             existing.ips = ips
-            existing.tag = tag
             print(f"[{current_time()}] Updated live subdomain: {subdomain}")
         if source and source not in existing.providers:
             existing.providers.append(source)
@@ -36,7 +35,6 @@ def upsert_lives(domain, subdomain, ips, tag, source=None):
             subdomain=subdomain,
             scope=get_domain_name(subdomain),
             ips=ips,
-            tag=tag,
             providers=providers,
             created_date=datetime.now(),
             last_update=datetime.now(),

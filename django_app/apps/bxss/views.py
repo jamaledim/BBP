@@ -73,7 +73,7 @@ def post_report(request):
                 xForwardedFor=xForwardedFor, browserTime=browserTimeUnix
             )
             new_report.save()
-            send_to_discord(message=f"New Bxss Hit at `{origin}`")
+            send_to_discord(message=f"New Bxss Hit at `{origin}`", key="bxss_discord_webhook_url")
         except Exception as e:
             logger.exception(f"Failed to save bxss report: {e}")
             return HttpResponse("O.K")

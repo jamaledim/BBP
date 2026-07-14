@@ -167,6 +167,10 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ROUTES = {
+    'django_app.apps.controlpanel.tasks.watch_fresh.*': {'queue': 'watch_fresh'},
+    'django_app.apps.bughound.tasks.*': {'queue': 'bughound'},
+}
 
 # -------------- SECURITY CONFIGURATION --------------
 # SECURE_SSL_REDIRECT = True

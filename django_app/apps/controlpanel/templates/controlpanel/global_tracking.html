@@ -9,10 +9,10 @@
 
     <h1 class="text-2xl font-bold text-white mb-2">Global Job Tracking</h1>
     <p class="text-sm text-zinc-400 mb-8">
-        <span x-text="counts.scan"></span> scan jobs · <span x-text="counts.bh"></span> BugHound fetches · <span x-text="counts.recurring"></span> recurring
+        <span x-text="counts.scan"></span> scan jobs · <span x-text="counts.bh"></span> BugHound fetches · <span x-text="counts.wf"></span> Watch Fresh runs · <span x-text="counts.recurring"></span> recurring
     </p>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div>
             <h2 class="text-lg font-semibold text-white mb-4">Scan Jobs</h2>
             <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden">
@@ -71,6 +71,53 @@
             </div>
         </div>
     </div>
+
+    <div class="mb-8">
+        <h2 class="text-lg font-semibold text-white mb-4">Watch Fresh Runs</h2>
+            <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden">
+                <table class="w-full text-xs text-left">
+                    <thead><tr class="border-b border-zinc-800 bg-zinc-800/30 text-zinc-400">
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Program</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Type</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Mode</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Status</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Result</th>
+                        <th class="px-3 py-2.5 uppercase tracking-wider">Time</th>
+                    </tr></thead>
+                    <tbody class="divide-y divide-zinc-800">
+                        <template x-for="log in wfLogs" :key="log.id">
+                            <tr class="hover:bg-zinc-800/30 transition-colors cursor-pointer" @click="window.location='/cp/watch-fresh/'+log.id">
+                                <td class="px-3 py-2 text-zinc-300 truncate max-w-[100px]" x-text="log.program_display"></td>
+                                <td class="px-3 py-2">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                        :class="log.job_type==='live' ? 'bg-blue-500/10 text-blue-300' : 'bg-purple-500/10 text-purple-300'"
+                                        x-text="log.job_type"></span>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                        :class="log.mode==='auto' ? 'bg-cyan-500/10 text-cyan-300' : 'bg-amber-500/10 text-amber-300'"
+                                        x-text="log.mode"></span>
+                                </td>
+                                <td class="px-3 py-2">
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                        :class="{'bg-emerald-500/10 text-emerald-400': log.status==='success','bg-red-500/10 text-red-400': log.status==='failed','bg-sky-500/10 text-sky-400': log.status==='running','bg-amber-500/10 text-amber-400': log.status==='queued'}"
+                                        x-text="log.status"></span>
+                                </td>
+                                <td class="px-3 py-2 text-zinc-400 text-[11px]">
+                                    <span x-text="log.items_targeted"></span> targeted · <span x-text="log.items_found"></span> found
+                                    <span class="text-zinc-600"> · <span x-text="log.duration_sec"></span>s</span>
+                                </td>
+                                <td class="px-3 py-2 text-zinc-600 whitespace-nowrap" x-text="new Date(log.ran_at).toLocaleString()"></td>
+                            </tr>
+                        </template>
+                        <tr x-show="wfLogs.length === 0"><td colspan="6" class="px-3 py-8 text-center text-zinc-500">No Watch Fresh runs yet.</td></tr>
+                    </tbody>
+                </table>
+                <div x-show="wfHasMore" class="border-t border-zinc-800 px-4 py-2.5 text-center">
+                    <button @click="loadMore('wf')" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer">Load More</button>
+                </div>
+            </div>
+        </div>
 
     {% if recurring_tasks %}
     <h2 class="text-lg font-semibold text-white mb-4">Recurring Tasks</h2>
@@ -143,25 +190,28 @@ function trackingPage() {
     return {
         scanJobs: [],
         bhLogs: [],
-        counts: {scan: 0, bh: 0, recurring: {{ recurring_tasks|length }}},
-        scanPage: 1, bhPage: 1,
-        scanHasMore: true, bhHasMore: true,
+        wfLogs: [],
+        counts: {scan: 0, bh: 0, wf: 0, recurring: {{ recurring_tasks|length }}},
+        scanPage: 1, bhPage: 1, wfPage: 1,
+        scanHasMore: true, bhHasMore: true, wfHasMore: true,
 
         init() {
             this.loadMore('scan');
             this.loadMore('bh');
+            this.loadMore('wf');
             this.loadCounts();
         },
 
         async loadCounts() {
-            try { const r = await fetch('/cp/tracking?format=json&type=counts'); if (r.ok) { const d = await r.json(); this.counts.scan = d.scan; this.counts.bh = d.bh; } } catch(e) {}
+            try { const r = await fetch('/cp/tracking?format=json&type=counts'); if (r.ok) { const d = await r.json(); this.counts.scan = d.scan; this.counts.bh = d.bh; this.counts.wf = d.wf || 0; } } catch(e) {}
         },
 
         async loadMore(type) {
             if (type === 'scan' && !this.scanHasMore) return;
             if (type === 'bh' && !this.bhHasMore) return;
+            if (type === 'wf' && !this.wfHasMore) return;
             try {
-                const page = type === 'scan' ? this.scanPage : this.bhPage;
+                const page = type === 'scan' ? this.scanPage : (type === 'bh' ? this.bhPage : this.wfPage);
                 const r = await fetch(`/cp/tracking?format=json&type=${type}&page=${page}`);
                 if (!r.ok) return;
                 const data = await r.json();
@@ -170,11 +220,16 @@ function trackingPage() {
                     this.scanJobs = [...this.scanJobs, ...data];
                     this.scanPage++;
                     if (data.length < 15) this.scanHasMore = false;
-                } else {
+                } else if (type === 'bh') {
                     if (data.length === 0) { this.bhHasMore = false; return; }
                     this.bhLogs = [...this.bhLogs, ...data];
                     this.bhPage++;
                     if (data.length < 10) this.bhHasMore = false;
+                } else {
+                    if (data.length === 0) { this.wfHasMore = false; return; }
+                    this.wfLogs = [...this.wfLogs, ...data];
+                    this.wfPage++;
+                    if (data.length < 15) this.wfHasMore = false;
                 }
             } catch(e) {}
         }

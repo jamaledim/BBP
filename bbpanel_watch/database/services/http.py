@@ -21,37 +21,75 @@ def upsert_http(subdomain, scope, ips, tech, title, status_code, headers, url, f
     # already existed http service
     existing = Http.objects(subdomain=subdomain).first()
     if existing:
-
         data['title'] = "Change in HTTP service"
-        data ['change'] = []
+        data['change'] = []
+        changed_fields = []
 
         if existing.title != title:
             data["change"].append(f"- From title `{existing.title}` To title `{title if title else None}`")
-            print(f"[{current_time()}] changes title for subdomain: {subdomain}")
+            changed_fields.append("title")
             existing.title = title
-        elif existing.status_code != status_code:
-            data['change'].append(f"- From status code `{existing.status_code}` To status code `{status_code}`")
-            print(f"[{current_time()}] changes status code for subdmoain: {subdomain}")
-            existing.status_code = status_code
-        elif existing.favicon != favicon:
-            data['change'].append(f"- From favhash `{existing.favicon}` To favhash `{favicon if favicon else None}`")
-            print(f"[{current_time()}] changes favhash for subdomain: {subdomain}")
-            existing.favicon = favicon
-        elif existing.response_hash.get('body_sha1') != response_hash.get('body_sha1'):
-            data['change'].append(f"- From `{existing.response_hash.get('body_sha1')}` to `{response_hash.get('body_sha1')}`")
-            print(f"[{current_time()}] changes bodyhash for subdomain: {subdomain}")
-            existing.response_hash = response_hash
-        for header in existing.headers:
-            if header not in headers:
-                data['change'].append(f"- New Header added `{header}`")
 
-        final_change = ""
-        for change in data['change']:
-            final_change += f'{change}\n'
-        
-        if final_change:
-            data['change'] = final_change
-            send_discord_message(data)
+        if existing.status_code != status_code:
+            data['change'].append(f"- From status code `{existing.status_code}` To status code `{status_code}`")
+            changed_fields.append("status_code")
+            existing.status_code = status_code
+
+        if existing.favicon != favicon:
+            data['change'].append(f"- From favhash `{existing.favicon}` To favhash `{favicon if favicon else None}`")
+            changed_fields.append("favhash")
+            existing.favicon = favicon
+
+        old_hash = existing.response_hash.get('body_sha1') if existing.response_hash else None
+        new_hash = response_hash.get('body_sha1') if response_hash else None
+        if old_hash != new_hash:
+            data['change'].append(f"- body_sha1 `{old_hash}` → `{new_hash}`")
+            changed_fields.append("bodyhash")
+            existing.response_hash = response_hash
+
+        old_ips = set(existing.ips or [])
+        new_ips = set(ips or [])
+        if old_ips != new_ips:
+            added = new_ips - old_ips
+            removed = old_ips - new_ips
+            parts = []
+            if added:
+                parts.append(f"+{', '.join(added)}")
+            if removed:
+                parts.append(f"-{', '.join(removed)}")
+            data['change'].append(f"- IPs: {'; '.join(parts)}")
+            changed_fields.append("ips")
+            existing.ips = ips
+
+        old_tech = set(existing.tech or [])
+        new_tech = set(tech or [])
+        if old_tech != new_tech:
+            added = new_tech - old_tech
+            removed = old_tech - new_tech
+            parts = []
+            if added:
+                parts.append(f"+{', '.join(added)}")
+            if removed:
+                parts.append(f"-{', '.join(removed)}")
+            data['change'].append(f"- Tech: {'; '.join(parts)}")
+            changed_fields.append("tech")
+            existing.tech = tech
+
+        old_headers = set(existing.headers.keys()) if existing.headers else set()
+        new_headers = set(headers.keys()) if headers else set()
+        if old_headers != new_headers:
+            added_hdrs = new_headers - old_headers
+            removed_hdrs = old_headers - new_headers
+            parts = []
+            if added_hdrs:
+                for h in added_hdrs:
+                    parts.append(f"+`{h}: {headers[h]}`")
+            if removed_hdrs:
+                for h in removed_hdrs:
+                    parts.append(f"-`{h}`")
+            data['change'].append(f"- Headers: {'; '.join(parts)}")
+            changed_fields.append("headers")
+            existing.headers = headers
 
         existing.scope = get_domain_name(subdomain)
         existing.ips = ips
@@ -62,6 +100,12 @@ def upsert_http(subdomain, scope, ips, tech, title, status_code, headers, url, f
         existing.final_url = final_url
         existing.last_update = datetime.now()
         existing.save()
+
+        if changed_fields:
+            print(f"[{current_time()}] Updated subdomain: {subdomain} ({', '.join(changed_fields)})")
+            final_change = "\n".join(data['change'])
+            data['change'] = final_change
+            send_discord_message(data)
 
     else:
         new_http = Http(

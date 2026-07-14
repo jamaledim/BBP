@@ -10,6 +10,7 @@ def get_subdomains(
     program=None,
     scope=None,
     provider=None,
+    search=None,
     fresh=False,
     count=False,
     limit=None,
@@ -20,8 +21,10 @@ def get_subdomains(
         filters["program_name"] = program
     if scope:
         filters["scope"] = scope
+    if search:
+        filters["subdomain__icontains"] = search
     if provider:
-        filters["providers"] = [provider]
+        filters["providers"] = provider
     if fresh:
         twenty_four_hours_ago = datetime.now() - timedelta(hours=24)
         filters["created_date__gte"] = twenty_four_hours_ago

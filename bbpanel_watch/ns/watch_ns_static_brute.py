@@ -28,6 +28,6 @@ if __name__ == "__main__":
         for sub in (subs or []):
             if re.search(r"\.\s*" + re.escape(domain), sub, re.IGNORECASE):
                 upsert_subdomain(program.program_name, sub, "static_brute", from_domain=domain)
-                upsert_lives(domain=domain, subdomain=sub, ips=[], tag="", source="static_brute")
+                upsert_lives(domain=domain, subdomain=sub, ips=[], source="static_brute")
     else:
         print(f"[{current_time()}] scope for '{domain}' does not exist in watchtower")

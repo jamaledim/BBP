@@ -1,10 +1,5 @@
 from bbpanel_watch.utils import run_command_in_bash
-import tempfile, os, json
-
-
-class Colors:
-    GRAY = "\033[90m"
-    RESET = "\033[0m"
+import tempfile, os, json, subprocess, sys
 
 
 def httpx(subdomains, domain, threads, headers, ports):
@@ -17,21 +12,40 @@ def httpx(subdomains, domain, threads, headers, ports):
             temp_file.write(f"{sub}\n")
 
     subdomains_file = temp_file.name
+    total = len(subdomains)
+    print(f"[*] probing {total} subdomain(s) with httpx_go ({threads} threads)")
 
     command = f"httpx_go -l {subdomains_file} -silent -json -t '{threads}' -favicon -fhr -tech-detect -irh -include-chain -ports '{ports}' -extract-fqdn -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:108.0) Gecko/20100101 Firefox/108.0' -H 'Referer: https://{domain}' -hash sha1 -retries 3"
-    
+
     for header in headers:
         headerkv = header.split(":")
-        command += f"-H {headerkv[0]}: {headerkv[1]}"
+        command += f" -H {headerkv[0]}: {headerkv[1]}"
 
-    print(f"{Colors.GRAY}Executing commands: {command}{Colors.RESET}")
+    responses = []
+    count = 0
+    try:
+        proc = subprocess.Popen(
+            ["bash", "-c", command],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        for line in proc.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                response = json.loads(line)
+                responses.append(response)
+                count += 1
+                if count % 50 == 0:
+                    print(f"[*] probed {count}/{total} ({int(count/total*100)}%)")
+            except json.JSONDecodeError:
+                pass
+        proc.wait()
+    except Exception as e:
+        print(f"[!] httpx_go error: {e}", file=sys.stderr)
 
-    result = run_command_in_bash(command, read_line=False)
-    
-    if result:
-        responses = []
-        for r in result.splitlines():
-            response = json.loads(r)
-            responses.append(response)
-        os.remove(subdomains_file)
-        return responses
+    print(f"[*] httpx_go finished: {count} responded")
+    os.remove(subdomains_file)
+    return responses

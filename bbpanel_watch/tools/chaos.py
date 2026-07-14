@@ -18,7 +18,8 @@ def chaos(domain, token=None):
         return []
 
     os.environ["CHAOS_TOKEN"] = token
-    command = 'chaos -silent -key "$CHAOS_TOKEN" -d ' + domain
+    os.environ["PDCP_API_KEY"] = token
+    command = 'chaos -silent -d ' + domain
     res = run_command_in_bash(command)
     if res is False:
         return []

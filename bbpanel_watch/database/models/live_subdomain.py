@@ -7,12 +7,11 @@ class LiveSubdomains(Document):
     subdomain = StringField(required=True)
     scope = StringField(required=True)
     ips = ListField(StringField())
-    tag = StringField()
     providers = ListField(StringField())
     created_date = DateTimeField(default=datetime.now)
     last_update = DateTimeField(default=datetime.now)
 
-    meta = {"indexes": [{"fields": ["program_name", "subdomain"], "unique": True}]}
+    meta = {"strict": False, "indexes": [{"fields": ["program_name", "subdomain"], "unique": True}]}
 
     def json(self):
         return {
@@ -20,7 +19,6 @@ class LiveSubdomains(Document):
             "subdomain": self.subdomain,
             "scope": self.scope,
             "ips": self.ips or [],
-            "tag": self.tag,
             "providers": self.providers or [],
             "created_date": (
                 self.created_date.isoformat() if self.created_date else None
