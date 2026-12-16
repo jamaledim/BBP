@@ -15,6 +15,7 @@ def get_subdomains(
     count=False,
     limit=None,
     page=None,
+    order_by=None,
 ):
     filters = {}
     if program:
@@ -31,6 +32,8 @@ def get_subdomains(
     # print(filters)
 
     subdomains = Subdomains.objects(**filters)
+    if order_by:
+        subdomains = subdomains.order_by(order_by)
     if count:
         return subdomains.count()
 

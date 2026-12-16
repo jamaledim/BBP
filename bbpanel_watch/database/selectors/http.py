@@ -20,6 +20,7 @@ def get_http_services(
     count=False,
     limit=None,
     page=None,
+    order_by=None,
 ):
     filters = {}
     if program:
@@ -48,6 +49,8 @@ def get_http_services(
         filters["last_update__gte"] = twelve_hours_ago
 
     http = Http.objects(**filters)
+    if order_by:
+        http = http.order_by(order_by)
     if count:
         return http.count()
 

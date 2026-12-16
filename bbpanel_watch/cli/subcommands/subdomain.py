@@ -13,7 +13,7 @@ def add_argumets(parser):
 def execute(args):
     group_args = [args.program, args.domain, args.provider, args.fresh, args.count, args.json]
     if args.detail and any(group_args):
-        print("-dt is incompatible with other opt   ions.")
+        print("-dt is incompatible with other options.")
     elif args.detail and not any(group_args):
         subdomain_obj = get_single_subdomain(subdomain=args.detail)
         print(json.dumps(subdomain_obj.json(), indent=4))

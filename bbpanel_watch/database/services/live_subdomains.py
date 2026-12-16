@@ -1,5 +1,5 @@
 from bbpanel_watch.database.models import Programs, Subdomains, LiveSubdomains
-from bbpanel_watch.utils import current_time, send_discord_message, get_domain_name
+from bbpanel_watch.utils import current_time, send_discord_message, get_domain_name, is_in_scope
 from datetime import datetime
 
 
@@ -14,6 +14,8 @@ def _merge_subdomain_providers(live):
 def upsert_lives(domain, subdomain, ips, source=None):
     subdomain = subdomain.lower()
     program = Programs.objects(scopes=domain).first()
+    if not is_in_scope(subdomain, [domain], program.ooscopes):
+        return True
     existing = LiveSubdomains.objects(subdomain=subdomain).first()
 
     if existing:

@@ -17,6 +17,7 @@ def get_lives(
     count=False,
     limit=None,
     page=None,
+    order_by=None,
 ):
     filters = {}
     if program:
@@ -38,6 +39,8 @@ def get_lives(
         filters["last_update__gte"] = twelve_hours_ago
 
     subdomains = LiveSubdomains.objects(**filters)
+    if order_by:
+        subdomains = subdomains.order_by(order_by)
     if count:
         return subdomains.count()
 
