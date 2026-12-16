@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
    image: postgres:17
@@ -11,6 +17,7 @@ services:
      - .env
    networks:
      - internal
+   logging: *default-logging
 
   backend:
     build:
@@ -33,6 +40,8 @@ services:
       - db
     networks:
       - internal
+    logging: *default-logging
+
   nginx-reverse_proxy:
     image: nginx:latest
     container_name: bbpanel-reverse_proxy
@@ -49,10 +58,12 @@ services:
       - backend
     networks:
      - internal
+    logging: *default-logging
 
   watch-mongo:
     image: mongo:latest
     container_name: watch-mongo
+    restart: unless-stopped
     ports:
       - "27017"
     volumes:
@@ -62,6 +73,7 @@ services:
      - internal
     env_file:
       - .env
+    logging: *default-logging
 
   bbpanel-tasks-redis:
     image: redis:latest
@@ -75,6 +87,7 @@ services:
      - internal
     env_file:
       - .env
+    logging: *default-logging
   
   bbpanel-celery:
     build:
@@ -92,7 +105,8 @@ services:
       - bbpanel-tasks-redis
     networks:
       - internal
-     
+    logging: *default-logging
+
 volumes:
  postgres_data:
  static_files:

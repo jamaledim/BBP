@@ -6,5 +6,11 @@ docker-compose.yaml
 README.md
 .git/
 
+# Large assets are bind-mounted into nginx at runtime (see docker-compose.yaml),
+# so they must not be baked into the images. They are ~3GB and previously
+# exhausted the build disk.
+separated_statics/IAX.zip
+separated_statics/astudio.exe
+
 # Don't ignore
 !requirements.txt
