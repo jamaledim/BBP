@@ -1,0 +1,97 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Watch Fresh Config — {{ program_name|capfirst }}{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-5xl mx-auto">
+    <a href="{% url 'controlpanel:watch_fresh' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Watch Fresh
+    </a>
+
+    <div class="flex items-center gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-white">{{ program_name|capfirst }}</h1>
+            <p class="text-sm text-zinc-400">{{ total_logs }} total runs · {{ jobs|length }} job type{{ jobs|length|pluralize }}</p>
+        </div>
+    </div>
+
+    {% for job in jobs %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 mb-6 overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="px-2 py-1 rounded-full text-[11px] font-medium
+                    {% if job.config.job_type == 'live' %}bg-blue-500/15 text-blue-300
+                    {% else %}bg-purple-500/15 text-purple-300{% endif %}">
+                    {{ job.config.job_type }}
+                </span>
+                <span class="px-2 py-1 rounded-full text-[11px] font-medium
+                    {% if job.config.status == 'active' %}bg-emerald-500/15 text-emerald-400
+                    {% else %}bg-zinc-800 text-zinc-400{% endif %}">
+                    {{ job.config.status }}
+                </span>
+                <span class="px-2 py-1 rounded-full text-[11px] font-medium
+                    {% if job.config.mode == 'auto' %}bg-cyan-500/15 text-cyan-300
+                    {% else %}bg-amber-500/15 text-amber-300{% endif %}">
+                    {{ job.config.mode }}
+                </span>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-zinc-500">
+                <span>Interval: {{ job.config.interval_minutes }}m</span>
+                <span>Max/run: {{ job.config.max_per_run }}</span>
+                {% if job.config.last_run_at %}
+                <span>Last run: {{ job.config.last_run_at|date:"Y-m-d H:i" }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if job.targets %}
+        <div class="px-5 py-3 border-b border-zinc-800">
+            <p class="text-xs text-zinc-500 mb-2">Manual Targets ({{ job.targets|length }})</p>
+            <div class="flex flex-wrap gap-1.5">
+                {% for t in job.targets %}
+                <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[11px] font-mono">{{ t.value }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="px-5 py-3">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-xs text-zinc-500 uppercase tracking-wider">Recent Runs</p>
+                <a href="{% url 'controlpanel:global_tracking' %}" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">View all in Tracking</a>
+            </div>
+            {% if job.logs %}
+            <div class="space-y-1.5">
+                {% for log in job.logs %}
+                <a href="{% url 'controlpanel:watch_fresh_detail' log.id %}" class="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-800/30 hover:bg-zinc-800 transition-colors no-underline">
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="text-zinc-400">{{ log.ran_at|date:"H:i:s" }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium
+                            {% if log.status == 'success' %}bg-emerald-500/10 text-emerald-400
+                            {% elif log.status == 'failed' %}bg-red-500/10 text-red-400
+                            {% else %}bg-zinc-800 text-zinc-400{% endif %}">
+                            {{ log.status }}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-zinc-500">
+                        <span>{{ log.items_targeted }} targeted</span>
+                        <span class="text-emerald-400">{{ log.items_found }} found</span>
+                        <span>{{ log.duration_sec }}s</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-zinc-600 text-center py-4">No runs yet for this job type.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not jobs %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center">
+        <p class="text-zinc-400 text-lg">No watch fresh configuration found for this program.</p>
+        <a href="{% url 'controlpanel:watch_fresh' %}" class="inline-block mt-4 text-sm text-emerald-400 hover:text-emerald-300 transition-colors">Configure one</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

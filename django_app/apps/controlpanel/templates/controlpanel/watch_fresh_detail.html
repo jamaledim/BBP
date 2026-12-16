@@ -1,0 +1,148 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Watch Fresh Run — {{ program_name|capfirst }}{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-4xl mx-auto">
+    <a href="{% url 'controlpanel:global_tracking' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+        Back to Tracking
+    </a>
+
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 mb-6">
+        <div class="flex items-center gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-white">{{ program_name|capfirst }}</h1>
+                <p class="text-sm text-zinc-400">Watch Fresh
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium
+                        {% if log.config.job_type == 'live' %}bg-blue-500/20 text-blue-300
+                        {% else %}bg-purple-500/20 text-purple-300{% endif %}">
+                        {{ log.config.job_type }}
+                    </span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium
+                        {% if log.mode == 'auto' %}bg-cyan-500/20 text-cyan-300
+                        {% else %}bg-amber-500/20 text-amber-300{% endif %}">
+                        {{ log.mode }}
+                    </span>
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-6">
+            <div class="rounded-lg bg-zinc-800/40 p-4 text-center">
+                <p class="text-xs text-zinc-500 uppercase tracking-wider">Status</p>
+                <p class="text-xl font-bold mt-1
+                    {% if log.status == 'success' %}text-emerald-400
+                    {% elif log.status == 'failed' %}text-red-400
+                    {% else %}text-zinc-300{% endif %}">
+                    {{ log.status }}
+                </p>
+            </div>
+            <div class="rounded-lg bg-zinc-800/40 p-4 text-center">
+                <p class="text-xs text-zinc-500 uppercase tracking-wider">Targeted</p>
+                <p class="text-xl font-bold text-white mt-1">{{ log.items_targeted }}</p>
+            </div>
+            <div class="rounded-lg bg-zinc-800/40 p-4 text-center">
+                <p class="text-xs text-zinc-500 uppercase tracking-wider">Found</p>
+                <p class="text-xl font-bold text-emerald-400 mt-1">{{ log.items_found }}</p>
+            </div>
+            <div class="rounded-lg bg-zinc-800/40 p-4 text-center">
+                <p class="text-xs text-zinc-500 uppercase tracking-wider">Duration</p>
+                <p class="text-xl font-bold text-white mt-1">{{ log.duration_sec }}s</p>
+            </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
+            <div>
+                <p class="text-zinc-500 text-xs">Ran At</p>
+                <p class="text-zinc-300">{{ log.ran_at|date:"Y-m-d H:i:s" }}</p>
+            </div>
+            <div>
+                <p class="text-zinc-500 text-xs">Config Mode</p>
+                <p class="text-zinc-300">{{ log.config.mode }}</p>
+            </div>
+            <div>
+                <p class="text-zinc-500 text-xs">Interval</p>
+                <p class="text-zinc-300">{{ log.config.interval_minutes }} minutes</p>
+            </div>
+            <div>
+                <p class="text-zinc-500 text-xs">Active Targets</p>
+                <p class="text-zinc-300">{{ target_count }}</p>
+            </div>
+        </div>
+    </div>
+
+    {% if targeted_assets %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 mb-6">
+        <h2 class="text-lg font-semibold text-white mb-3">Targeted Assets ({{ targeted_assets|length }})</h2>
+        <div class="flex flex-wrap gap-1.5 mb-4">
+            {% for asset in targeted_assets %}
+            <span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-[11px] font-mono">{{ asset }}</span>
+            {% endfor %}
+        </div>
+
+        {% if scan_results %}
+        <h3 class="text-sm font-medium text-zinc-300 mb-2">Scan Results</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead>
+                    <tr class="text-zinc-500 uppercase tracking-wider border-b border-zinc-800">
+                        <th class="text-left py-2 px-2">Asset</th>
+                        {% if job_type == "live" %}
+                        <th class="text-left py-2 px-2">IPs</th>
+                        <th class="text-left py-2 px-2">Providers</th>
+                        {% else %}
+                        <th class="text-left py-2 px-2">URL</th>
+                        <th class="text-left py-2 px-2">Status</th>
+                        <th class="text-left py-2 px-2">Title</th>
+                        <th class="text-left py-2 px-2">Tech</th>
+                        {% endif %}
+                        <th class="text-left py-2 px-2">Last Update</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800/60">
+                    {% for r in scan_results %}
+                    <tr class="hover:bg-zinc-800/20 transition-colors">
+                        <td class="py-2 px-2 font-mono text-zinc-200">{{ r.asset }}</td>
+                        {% if job_type == "live" %}
+                        <td class="py-2 px-2 text-zinc-400">{{ r.ips|join:", "|default:"—" }}</td>
+                        <td class="py-2 px-2 text-zinc-400">{{ r.providers|join:", "|default:"—" }}</td>
+                        {% else %}
+                        <td class="py-2 px-2 text-zinc-400 truncate max-w-[200px]">
+                            {% if r.url %}<a href="{{ r.url }}" target="_blank" class="text-emerald-400 hover:text-emerald-300 no-underline">{{ r.url|truncatechars:40 }}</a>{% else %}—{% endif %}
+                        </td>
+                        <td class="py-2 px-2"><span class="px-1 py-0.5 rounded text-[10px] font-medium {% if r.status_code|first == '2' %}bg-emerald-500/10 text-emerald-400{% elif r.status_code|first == '3' %}bg-amber-500/10 text-amber-400{% elif r.status_code|first == '4' %}bg-orange-500/10 text-orange-400{% elif r.status_code|first == '5' %}bg-red-500/10 text-red-400{% else %}bg-zinc-800 text-zinc-400{% endif %}">{{ r.status_code }}</span></td>
+                        <td class="py-2 px-2 text-zinc-400 max-w-[150px] truncate">{{ r.title|default:"—" }}</td>
+                        <td class="py-2 px-2 text-zinc-400">{{ r.tech|join:", "|default:"—" }}</td>
+                        {% endif %}
+                        <td class="py-2 px-2 text-zinc-500">{{ r.last_update|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-zinc-600 py-3 text-center">No scan results found for these assets.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Recent Runs</h2>
+        <div class="space-y-2">
+            {% for rl in recent_logs %}
+            <a href="{% url 'controlpanel:watch_fresh_detail' rl.id %}"
+               class="flex items-center justify-between rounded-lg bg-zinc-800/40 px-4 py-2.5 hover:bg-zinc-800 transition-colors no-underline {% if rl.id == log.id %}ring-1 ring-emerald-500/30{% endif %}">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-zinc-400">{{ rl.ran_at|date:"H:i:s" }}</span>
+                    <span class="text-xs text-zinc-500">{{ rl.mode }}</span>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                    <span class="text-zinc-400">{{ rl.items_targeted }} targeted</span>
+                    <span class="text-emerald-400">{{ rl.items_found }} found</span>
+                    <span class="text-zinc-600">{{ rl.duration_sec }}s</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

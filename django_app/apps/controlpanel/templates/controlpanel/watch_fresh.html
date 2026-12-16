@@ -1,0 +1,428 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% block title %}Watch Fresh{% endblock %}
+{% block content %}
+<div class="p-6 md:p-8 max-w-5xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Watch Fresh</h1>
+            <p class="text-sm text-zinc-400">Freshness scanning for subdomains and HTTP services</p>
+        </div>
+        <a href="{% url 'controlpanel:cp_index' %}" class="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-200 transition-colors duration-150">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+            Back
+        </a>
+    </div>
+
+    <!-- Summary Banner -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs text-zinc-500 uppercase tracking-wider">Active Jobs</p>
+            <p class="text-2xl font-bold text-emerald-400 mt-1">{{ active_count }}</p>
+        </div>
+        <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <p class="text-xs text-zinc-500 uppercase tracking-wider">Configured Programs</p>
+            <p class="text-2xl font-bold text-white mt-1">{{ total_configured }}</p>
+        </div>
+    </div>
+
+    <!-- Configured Jobs -->
+    {% if configured %}
+    <h2 class="text-lg font-semibold text-white mb-4">Configured Jobs</h2>
+    {% for prog in configured %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 mb-4 overflow-hidden"
+         x-data="programCard('{{ prog.program_id }}', '{{ prog.program_name }}', '{{ prog.live.status|default:"disabled" }}', '{{ prog.http.status|default:"disabled" }}')">
+        <div class="flex items-center gap-4 p-4">
+            <a href="{% url 'controlpanel:watch_fresh_config' prog.program_id %}" class="flex items-center gap-4 flex-1 no-underline group">
+                {% if prog.icon %}
+                <img class="w-9 h-9 rounded-full ring-2 ring-zinc-700" src="{{ prog.icon }}" alt="">
+                {% endif %}
+                <div class="flex-1">
+                    <h3 class="text-base font-semibold text-white group-hover:text-emerald-400 transition-colors">{{ prog.program_name|capfirst }}</h3>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium {% if prog.live.status == 'active' %}bg-emerald-500/10 text-emerald-400{% else %}bg-zinc-800 text-zinc-500{% endif %}">Live: {{ prog.live.status|default:"—" }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium {% if prog.http.status == 'active' %}bg-emerald-500/10 text-emerald-400{% else %}bg-zinc-800 text-zinc-500{% endif %}">HTTP: {{ prog.http.status|default:"—" }}</span>
+                    </div>
+                </div>
+            </a>
+            <button @click="open = !open" class="shrink-0 p-1 rounded hover:bg-zinc-800 transition-colors">
+                <svg class="size-4 text-zinc-500 transition-transform duration-200" :class="{'rotate-180': open}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+        </div>
+
+        <div x-show="open" x-collapse.duration.200ms>
+            <div class="px-4 pb-4 space-y-3 border-t border-zinc-800 pt-3">
+                <div class="flex gap-1 rounded-lg bg-zinc-800/50 p-1 w-fit">
+                    <button @click="jobType='live'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                        :class="jobType==='live' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'">
+                        Live Subdomains
+                    </button>
+                    <button @click="jobType='http'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                        :class="jobType==='http' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'">
+                        HTTP Services
+                    </button>
+                </div>
+
+                <div class="flex gap-1 rounded-lg bg-zinc-800/50 p-1 w-fit">
+                    <button @click="mode='auto'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                        :class="mode==='auto' ? 'bg-cyan-600/30 text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'">
+                        Auto
+                    </button>
+                    <button @click="mode='manual'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                        :class="mode==='manual' ? 'bg-amber-600/30 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'">
+                        Manual
+                    </button>
+                </div>
+
+                <div x-show="mode==='auto'" x-transition:enter.duration.200ms>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-zinc-500 mb-1">Interval (minutes)</label>
+                            <input type="number" x-model="interval" min="1" max="1440"
+                                class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-500 mb-1">Max per run</label>
+                            <input type="number" x-model="maxPerRun" min="10" max="10000"
+                                class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="mode==='manual'" x-transition:enter.duration.200ms>
+                    <div class="mb-3">
+                        <label class="block text-xs text-zinc-500 mb-1">Interval (minutes)</label>
+                        <input type="number" x-model="interval" min="1" max="1440"
+                            class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 max-w-[200px]">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs text-zinc-500">Fresh Assets</label>
+                            <button @click="fetchAssets" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">Refresh</button>
+                        </div>
+                        <div class="relative mb-2">
+                            <input type="text" x-model="assetSearch" @input.debounce="fetchAssets" placeholder="Search assets..."
+                                class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500/50">
+                        </div>
+                        <div class="max-h-40 overflow-y-auto space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2">
+                            <template x-if="assets.length === 0">
+                                <p class="text-xs text-zinc-600 text-center py-3">No fresh assets. Click "Refresh" to fetch.</p>
+                            </template>
+                            <template x-for="asset in assets" :key="asset.value">
+                                <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-zinc-800/50 cursor-pointer">
+                                    <input type="checkbox" :value="asset.value" x-model="selectedAssets"
+                                        class="rounded border-zinc-600 bg-zinc-800 text-emerald-500 focus:ring-emerald-500/30 focus:ring-offset-0">
+                                    <span class="text-xs text-zinc-300 font-mono truncate flex-1" x-text="asset.value"></span>
+                                    <span class="text-[10px] text-zinc-600 shrink-0" x-text="asset.discovered_at ? relativeTime(asset.discovered_at) : ''"></span>
+                                </label>
+                            </template>
+                        </div>
+                        <p class="text-xs text-zinc-600 mt-1" x-text="selectedAssets.length + ' selected'"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 pt-1">
+                    <template x-if="!isActive">
+                        <button @click="activate"
+                            class="px-4 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+                            Activate & Run Now
+                        </button>
+                    </template>
+                    <template x-if="isActive">
+                        <button @click="deactivate"
+                            class="px-4 py-1.5 rounded-lg text-xs font-medium bg-red-600/80 hover:bg-red-600 text-white transition-colors">
+                            Deactivate
+                        </button>
+                    </template>
+                    <template x-if="isActive">
+                        <span class="text-xs text-emerald-400">● Active — running every <span x-text="interval"></span> min</span>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- No Configured Jobs Empty State -->
+    {% if not configured %}
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 p-12 text-center mb-8">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="size-10 text-zinc-600 mx-auto mb-4">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+        </svg>
+        <p class="text-zinc-300 text-lg font-medium mb-2">No Fresh Jobs Configured</p>
+        <p class="text-zinc-500 text-sm mb-6">Select a program below to configure freshness scanning for subdomains or HTTP services.</p>
+    </div>
+    {% endif %}
+
+    <!-- Add New Job -->
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/80 overflow-hidden"
+         x-data="newProgramCard()">
+        <div @click="open = !open" class="flex items-center gap-3 p-4 cursor-pointer hover:bg-zinc-800/30 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5 text-emerald-400"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+            <h3 class="text-base font-semibold text-white">{% if configured %}Configure Another Program{% else %}Configure a New Fresh Job{% endif %}</h3>
+            <svg class="size-4 text-zinc-500 ml-auto transition-transform duration-200" :class="{'rotate-180': open}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/>
+            </svg>
+        </div>
+
+        <div x-show="open" x-collapse.duration.200ms>
+            <div class="px-4 pb-4 space-y-3 border-t border-zinc-800 pt-3">
+                <div>
+                    <label class="block text-xs text-zinc-500 mb-1.5">Select Program</label>
+                    <select x-model="selectedPid" class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                        <option value="">— Choose a program —</option>
+                        {% for up in unconfigured %}
+                        <option value="{{ up.program_id }}">{{ up.program_name|capfirst }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <template x-if="selectedPid">
+                    <div>
+                        <div class="flex gap-1 rounded-lg bg-zinc-800/50 p-1 w-fit mb-3">
+                            <button @click="jobType='live'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                                :class="jobType==='live' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'">
+                                Live Subdomains
+                            </button>
+                            <button @click="jobType='http'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                                :class="jobType==='http' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'">
+                                HTTP Services
+                            </button>
+                        </div>
+                        <div class="flex gap-1 rounded-lg bg-zinc-800/50 p-1 w-fit mb-3">
+                            <button @click="mode='auto'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                                :class="mode==='auto' ? 'bg-cyan-600/30 text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'">
+                                Auto
+                            </button>
+                            <button @click="mode='manual'" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"
+                                :class="mode==='manual' ? 'bg-amber-600/30 text-amber-300' : 'text-zinc-400 hover:text-zinc-200'">
+                                Manual
+                            </button>
+                        </div>
+
+                        <div x-show="mode==='auto'" class="grid grid-cols-2 gap-3 mb-3">
+                            <div>
+                                <label class="block text-xs text-zinc-500 mb-1">Interval (minutes)</label>
+                                <input type="number" x-model="interval" min="1" max="1440"
+                                    class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-zinc-500 mb-1">Max per run</label>
+                                <input type="number" x-model="maxPerRun" min="10" max="10000"
+                                    class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                            </div>
+                        </div>
+
+                        <div x-show="mode==='manual'" class="mb-3">
+                            <div class="mb-3">
+                                <label class="block text-xs text-zinc-500 mb-1">Interval (minutes)</label>
+                                <input type="number" x-model="interval" min="1" max="1440"
+                                    class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 max-w-[200px]">
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="text-xs text-zinc-500">Fresh Assets</label>
+                                    <button @click="fetchAssets" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">Refresh</button>
+                                </div>
+                                <div class="relative mb-2">
+                                    <input type="text" x-model="assetSearch" @input.debounce="fetchAssets" placeholder="Search assets..."
+                                        class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500/50">
+                                </div>
+                                <div class="max-h-40 overflow-y-auto space-y-1 rounded-lg border border-zinc-800 bg-zinc-900/60 p-2">
+                                    <template x-if="assets.length === 0">
+                                        <p class="text-xs text-zinc-600 text-center py-3">No fresh assets. Click "Refresh" to fetch.</p>
+                                    </template>
+                                    <template x-for="asset in assets" :key="asset.value">
+                                        <label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-zinc-800/50 cursor-pointer">
+                                            <input type="checkbox" :value="asset.value" x-model="selectedAssets"
+                                                class="rounded border-zinc-600 bg-zinc-800 text-emerald-500 focus:ring-emerald-500/30 focus:ring-offset-0">
+                                            <span class="text-xs text-zinc-300 font-mono truncate flex-1" x-text="asset.value"></span>
+                                            <span class="text-[10px] text-zinc-600 shrink-0" x-text="asset.discovered_at ? relativeTime(asset.discovered_at) : ''"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                                <p class="text-xs text-zinc-600 mt-1" x-text="selectedAssets.length + ' selected'"></p>
+                            </div>
+                        </div>
+
+                        <button @click="createJob"
+                            class="px-4 py-2 rounded-lg text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                            :disabled="!selectedPid">
+                            Create & Activate
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_Scripts %}
+<script>
+function relativeTime(iso) {
+    if (!iso) return '';
+    var diffMs = new Date() - new Date(iso);
+    var absSec = Math.round(Math.abs(diffMs) / 1000);
+    if (absSec < 60) return absSec + 's ago';
+    if (absSec < 3600) return Math.floor(absSec / 60) + 'm ago';
+    if (absSec < 86400) return Math.floor(absSec / 3600) + 'h ago';
+    return Math.floor(absSec / 86400) + 'd ago';
+}
+
+function programCard(programId, programName, liveStatus, httpStatus) {
+    return {
+        open: false,
+        jobType: 'live',
+        mode: 'auto',
+        interval: 60,
+        maxPerRun: 500,
+        assets: [],
+        assetSearch: '',
+        selectedAssets: [],
+        isActive: false,
+
+        init() {
+            this.isActive = this.jobType === 'live'
+                ? liveStatus === 'active' : httpStatus === 'active';
+            this.$watch('jobType', () => {
+                this.isActive = this.jobType === 'live'
+                    ? liveStatus === 'active' : httpStatus === 'active';
+                this.mode = 'auto';
+                this.selectedAssets = [];
+                this.assets = [];
+                this.assetSearch = '';
+            });
+        },
+
+        getCookie(name) {
+            let value = `; ${document.cookie}`;
+            let parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        },
+
+        async api(action, payload = {}) {
+            const resp = await fetch('/cp/watch-fresh/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCookie('csrftoken'),
+                },
+                body: JSON.stringify({ action, program_id: programId, job_type: this.jobType, ...payload }),
+            });
+            return resp.json();
+        },
+
+        async fetchAssets() {
+            const data = await this.api('fetch_assets', {
+                job_type: this.jobType,
+                search: this.assetSearch,
+            });
+            if (data.ok) {
+                this.assets = data.assets;
+                var values = data.assets.map(function(a) { return a.value; });
+                this.selectedAssets = this.selectedAssets.filter(function(a) { return values.includes(a); });
+            }
+        },
+
+        async activate() {
+            const payload = {
+                mode: this.mode,
+                interval: this.interval,
+                max_per_run: this.maxPerRun,
+                job_type: this.jobType,
+            };
+            if (this.mode === 'manual') {
+                payload.assets = this.selectedAssets;
+            }
+            const data = await this.api('activate', payload);
+            if (data.ok) {
+                this.isActive = true;
+                dispatchNotify('success', 'Watch Fresh Activated', `${this.jobType} ${this.mode} mode started for ${programName}.`);
+            }
+        },
+
+        async deactivate() {
+            const data = await this.api('deactivate');
+            if (data.ok) {
+                this.isActive = false;
+                dispatchNotify('info', 'Deactivated', `${this.jobType} freshness scan stopped.`);
+            }
+        },
+    };
+}
+
+function newProgramCard() {
+    return {
+        open: false,
+        selectedPid: '',
+        jobType: 'live',
+        mode: 'auto',
+        interval: 60,
+        maxPerRun: 500,
+        assets: [],
+        assetSearch: '',
+        selectedAssets: [],
+
+        getCookie(name) {
+            let value = `; ${document.cookie}`;
+            let parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+        },
+
+        async fetchAssets() {
+            if (!this.selectedPid) return;
+            const resp = await fetch('/cp/watch-fresh/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCookie('csrftoken'),
+                },
+                body: JSON.stringify({
+                    action: 'fetch_assets',
+                    program_id: this.selectedPid,
+                    job_type: this.jobType,
+                    search: this.assetSearch,
+                }),
+            });
+            const data = await resp.json();
+            if (data.ok) {
+                this.assets = data.assets;
+                var values = data.assets.map(function(a) { return a.value; });
+                this.selectedAssets = this.selectedAssets.filter(function(a) { return values.includes(a); });
+            }
+        },
+
+        async createJob() {
+            if (!this.selectedPid) return;
+            var payload = {
+                action: 'activate',
+                program_id: this.selectedPid,
+                job_type: this.jobType,
+                mode: this.mode,
+                interval: this.interval,
+                max_per_run: this.maxPerRun,
+            };
+            if (this.mode === 'manual') {
+                payload.assets = this.selectedAssets;
+            }
+            const resp = await fetch('/cp/watch-fresh/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': this.getCookie('csrftoken'),
+                },
+                body: JSON.stringify(payload),
+            });
+            const data = await resp.json();
+            if (data.ok) {
+                dispatchNotify('success', 'Job Created', `${this.jobType} ${this.mode} mode started.`);
+                setTimeout(function() { location.reload(); }, 1000);
+            }
+        },
+    };
+}
+</script>
+{% endblock %}
