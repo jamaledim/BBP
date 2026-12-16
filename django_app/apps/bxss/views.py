@@ -41,7 +41,6 @@ def post_report(request):
         Saves report if request method is post
         serves report.js for other requests
     """
-    print("post_report view called")
     response_headers = {
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Method": "POST, OPTIONS",

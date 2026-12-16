@@ -433,7 +433,6 @@ function modalHandler(){
       this.finalData = data.data
       this.isModalOpen = true
       this.isDataReady = true
-      console.log(this.finalData)
     },
 
     async submitForm(){

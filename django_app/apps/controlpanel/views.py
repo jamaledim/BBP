@@ -171,8 +171,6 @@ class ConfigureScan(View):
             validated_config = validate_program_config(config)
         except ValidationError as e:
             return JsonResponse({"message": e.message}, status=400)
-        print(validated_config)
-
         result = upsert_program(
             program_name=program_name,
             scopes=scopes,
@@ -529,25 +527,28 @@ class DataDetailView(View):
         search_query = request.GET.get("search") or ""
         status_filter = request.GET.get("status") or ""
         provider_filter = request.GET.get("provider") or ""
+        order_by = request.GET.get("order") or ""
+        if order_by not in ("created_date", "-created_date", "last_update", "-last_update"):
+            order_by = None
 
         if data_type == "subdomains":
-            count = get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, count=True)
-            items = list(get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, limit=limit, page=page))
+            count = get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, count=True, order_by=order_by)
+            items = list(get_subdomains(program=program_name, provider=provider_filter or None, search=search_query or None, fresh=fresh, limit=limit, page=page, order_by=order_by))
             headers = ["Subdomain", "Scope", "Providers", "Created", "Last Updated"]
             rows = [
-                [s.subdomain, s.scope or "—", ", ".join(s.providers or []),
+                [s.subdomain, s.scope or "---", ", ".join(s.providers or []),
                  s.created_date.isoformat() if s.created_date else "",
                  s.last_update.isoformat() if s.last_update else ""]
                 for s in items
             ]
             extra = "subdomains"
         elif data_type == "lives":
-            count = get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, count=True)
-            items = list(get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, limit=limit, page=page))
+            count = get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, count=True, order_by=order_by)
+            items = list(get_lives(program=program_name, provider=provider_filter or None, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, limit=limit, page=page, order_by=order_by))
             headers = ["Subdomain", "IPs", "Providers", "Scope", "Created", "Last Updated"]
             rows = [
                 [s.subdomain, ", ".join(s.ips or []),
-                 ", ".join(s.providers or []), s.scope or "—",
+                 ", ".join(s.providers or []), s.scope or "---",
                  s.created_at.isoformat() if hasattr(s, 'created_at') and s.created_at else
                  s.created_date.isoformat() if s.created_date else "",
                  s.last_update.isoformat() if s.last_update else ""]
@@ -555,8 +556,8 @@ class DataDetailView(View):
             ]
             extra = "lives"
         elif data_type == "http":
-            count = get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, count=True)
-            items = list(get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, limit=limit, page=page))
+            count = get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, count=True, order_by=order_by)
+            items = list(get_http_services(program=program_name, fresh=fresh, subdomain=target_subdomain or None, search=search_query or None, status=status_filter or None, limit=limit, page=page, order_by=order_by))
             headers = ["Subdomain", "Title", "Status", "Tech", "URL", "Created", "Last Updated"]
             rows = [
                 [s.subdomain, s.title or "—", s.status_code,
@@ -589,6 +590,7 @@ class DataDetailView(View):
             "status_filter": status_filter,
             "provider_filter": provider_filter,
             "available_providers": available_providers,
+            "current_order": order_by or "",
         }
         return render(request, "controlpanel/data_detail.html", context=context)
 

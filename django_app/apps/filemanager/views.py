@@ -55,7 +55,6 @@ def view_file_view(request, file_id):
     except UploadedFile.DoesNotExist:
         return HttpResponseNotFound()
     
-    print(f"view_path:{viewing_file.file.path}")
     try:
         f = open(viewing_file.file.path, "rb")    
         return FileResponse(f, content_type=viewing_file.file_mimetype)

@@ -54,7 +54,15 @@
             <option value="500" {% if request.GET.status == '500' %}selected{% endif %}>500</option>
         </select>
         {% endif %}
-        {% if search_query or request.GET.status or provider_filter %}
+        <select name="order" onchange="this.form.submit()"
+            class="h-10 rounded-lg border border-zinc-700 bg-zinc-800/50 px-3 text-sm text-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer">
+            <option value="">Default Order</option>
+            <option value="-created_date" {% if current_order == '-created_date' %}selected{% endif %}>Newest First</option>
+            <option value="created_date" {% if current_order == 'created_date' %}selected{% endif %}>Oldest First</option>
+            <option value="-last_update" {% if current_order == '-last_update' %}selected{% endif %}>Recently Updated</option>
+            <option value="last_update" {% if current_order == 'last_update' %}selected{% endif %}>Least Recently Updated</option>
+        </select>
+        {% if search_query or request.GET.status or provider_filter or request.GET.order %}
         <a href="?page=1" class="h-10 px-3 rounded-lg border border-zinc-700 bg-zinc-800/50 text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-700 flex items-center">Clear</a>
         {% endif %}
     </form>
@@ -113,10 +121,10 @@
             <span class="text-xs text-zinc-500">Page {{ page }} of {{ total_pages }}</span>
             <div class="flex gap-1">
                 {% if prev_page %}
-                <a href="?page={{ prev_page }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if provider_filter %}&provider={{ provider_filter|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Previous</a>
+                <a href="?page={{ prev_page }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if provider_filter %}&provider={{ provider_filter|urlencode }}{% endif %}{% if current_order %}&order={{ current_order }}{% endif %}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Previous</a>
                 {% endif %}
                 {% if next_page %}
-                <a href="?page={{ next_page }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if provider_filter %}&provider={{ provider_filter|urlencode }}{% endif %}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Next</a>
+                <a href="?page={{ next_page }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if provider_filter %}&provider={{ provider_filter|urlencode }}{% endif %}{% if current_order %}&order={{ current_order }}{% endif %}" class="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition-colors border border-zinc-700">Next</a>
                 {% endif %}
             </div>
         </div>

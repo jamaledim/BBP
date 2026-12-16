@@ -11,6 +11,7 @@ urlpatterns = [
     # webhook urls
     path('logs/', views.logs_view, name="logs"),
     path('logs/<int:log_id>/details', views.log_details_view, name="log_details"),
+    path('logs/ip-lookup/<str:ip>', views.ip_lookup_view, name="ip_lookup"),
     
     # BXSS urls
     path('inbox', views.inbox_view, name='inbox'), # bxss inbox view

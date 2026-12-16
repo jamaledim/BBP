@@ -67,6 +67,7 @@ def dashboard_home(request):
 from django_app.apps.webhook.models import HookHit
 from django_app.apps.webhook.utils.hit_log_services import get_log_by_id
 import json
+import urllib.request
 
 
 @login_required(login_url=reverse_lazy("dashboard:root"))
@@ -106,6 +107,18 @@ def log_details_view(request, log_id):
     log.save()
     logger.debug(f"Hook hit record with id {log_id} is now read.")
     return render(request, "webhook/loginfo.html", context=context)
+
+
+@login_required(login_url=reverse_lazy("dashboard:root"))
+def ip_lookup_view(request, ip):
+    from django.http import JsonResponse
+    try:
+        url = f"http://ip-api.com/json/{ip}?fields=status,message,country,countryCode,region,regionName,city,isp,org,as,query"
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            data = json.loads(resp.read().decode())
+        return JsonResponse(data)
+    except Exception:
+        return JsonResponse({"status": "fail", "message": "Lookup failed"}, status=502)
 
 
 # BXSS Views
@@ -271,8 +284,6 @@ def watch_program_view(request, program_name):
         response["live_subdomains"] = [ sub.json() for sub in get_lives(program=program_name, limit=10) ]
 
         response["http_services"] = [ service.json() for service in get_http_services(program=program_name, limit=10) ]
-        print(response)
-
         return render(
             request, "watch/program_details.html", context={"program": response}
         )
@@ -300,8 +311,8 @@ def watch_program_view(request, program_name):
                 result = upsert_program(
                     program_name=program_name,
                     scopes=json_payload.get("scopes", program.scopes),
-                    ooscopes=json_payload.get("ooscopes", []),
-                    config=json_payload.get("config", program.config.dict()),
+                    ooscopes=json_payload.get("ooscopes", program.ooscopes),
+                    config={**dict(program.config), **json_payload.get("config", {})},
                     url=program.url,
                 )
                 if not result:
