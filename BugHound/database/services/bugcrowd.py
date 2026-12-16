@@ -151,7 +151,7 @@ def upsert_bugcrowd_program(program_id, program_data):
             program_id=program_id,
             name=program_data["name"],
             briefUrl=program_data["briefUrl"],
-            logoUrl=program_data.get("logoUrl"),
+            logoUrl=program_data.get("logoUrl", ""),
             accessStatus=program_data["accessStatus"],
             category=program_data.get("category", "Unknown"),
             target_groups=new_program_tg,

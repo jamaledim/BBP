@@ -29,11 +29,24 @@ import httpx
 import json
 import time
 from tenacity import (retry, stop_after_attempt, wait_random_exponential, before_log,
-                      retry_if_exception_type, after_log)
+                      retry_if_exception, after_log)
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _is_transient_error(exc: BaseException) -> bool:
+    """Return True only for errors that may succeed if the request is repeated.
+
+    Connection errors, malformed JSON, rate limiting (429) and server errors
+    (5xx) are transient. Client errors such as 400 are permanent, so retrying
+    them only stalls the crawl before failing with the same error.
+    """
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        return status == 429 or status >= 500
+    return isinstance(exc, (httpx.RequestError, json.JSONDecodeError))
 
 class API:
     def __init__(self, base_url: str, rate_limit: float = 0.5) -> None:
@@ -48,8 +61,8 @@ class API:
     @retry(
         stop=stop_after_attempt(5),
         wait=wait_random_exponential(multiplier=1, max=60, min=30),
-        retry=retry_if_exception_type(
-            (httpx.RequestError, httpx.HTTPStatusError, json.JSONDecodeError)),
+        retry=retry_if_exception(_is_transient_error),
+        reraise=True,
         after=after_log(logger, logging.WARNING)
     )
     def get(self, endpoint: str, params: dict = None) -> dict:

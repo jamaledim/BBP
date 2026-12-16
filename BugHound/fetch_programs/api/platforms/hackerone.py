@@ -1,6 +1,30 @@
 from config import API
 from typing import List
-from urllib.parse import urlparse, urlencode, parse_qs, urlunparse
+import httpx
+
+
+def _is_pagination_cap_error(error: httpx.HTTPStatusError) -> bool:
+    """Detect HackerOne's "page exceeds maximum records" error.
+
+    The API refuses to paginate past 9999 records (HTTP 400), but still emits a
+    `links.next` pointing beyond that limit. Reaching it means the program has
+    more scopes than the API will ever serve, so pagination must stop there
+    instead of failing the whole crawl.
+    """
+    if error.response.status_code != 400:
+        return False
+
+    try:
+        payload = error.response.json()
+    except ValueError:
+        return False
+
+    for err in payload.get("errors", []):
+        if "exceeds the maximum" in str(err.get("detail", "")):
+            return True
+
+    return False
+
 
 class HackerOneAPI(API):
     def __init__(self, username: str, token: str) -> None:
@@ -21,9 +45,18 @@ class HackerOneAPI(API):
     
     def paginate(self, endpoint: str) -> List[dict]:
         results = []
-        
+
         while endpoint:
-            response_json = self.get(endpoint)  # Remove params; `next` already has them
+            try:
+                response_json = self.get(endpoint)  # Remove params; `next` already has them
+            except httpx.HTTPStatusError as e:
+                if _is_pagination_cap_error(e):
+                    self.logger.warning(
+                        f"Pagination stopped at {endpoint}: the API will not serve "
+                        f"records past its maximum. Collected {len(results)} page(s) so far."
+                    )
+                    break
+                raise
             results.append(response_json)
 
             next_link = response_json.get('links', {}).get('next')

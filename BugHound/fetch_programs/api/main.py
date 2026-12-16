@@ -20,6 +20,12 @@ class Programs:
         self.api = api
         self.logger = logging.getLogger(self.__class__.__name__)
         self.results: List[dict] = []
+        self.skipped: List[dict] = []
+
+    def _skip(self, handle: str, reason: str) -> None:
+        """Record a program that could not be crawled, so it can be reported."""
+        self.skipped.append({"handle": handle, "reason": reason})
+        self.logger.error(f"Error: failed to fetch scopes for {handle}: {reason}")
 
     def get_hackerone_programs(self) -> List[dict]:
         """
@@ -37,20 +43,32 @@ class Programs:
             else:
                 self.logger.error("Error: unexpected response format.")
                 continue
-        
 
+        watch_vdp = conf.get("WATCH_VDP")
+        programs = []
         for scope in self.results:
-            if not conf.get("WATCH_VDP") and not scope.get("attributes").get("offers_bounties"):
-                self.results.remove(scope)
+            attributes = scope.get("attributes") or {}
+            if not watch_vdp and not attributes.get("offers_bounties"):
                 continue
-            scope_handle = scope.get('attributes').get('handle')
-            response_json = self.api.program_info(scope_handle)
-            
-            if 'relationships' in response_json:
-                scope['relationships'] = response_json['relationships']
+
+            scope_handle = attributes.get('handle')
+            if not scope_handle:
+                self.logger.error("Error: program is missing a handle, skipping.")
+                continue
+            try:
+                scope_relationships = self.api.program_info(scope_handle)
+            except Exception as e:
+                # A single unreachable program must not abort the whole crawl.
+                self._skip(scope_handle, str(e))
+                continue
+
+            if 'relationships' in scope_relationships:
+                scope['relationships'] = scope_relationships['relationships']
+                programs.append(scope)
             else:
-                self.logger.error("Error: unexpected response format.")
-                continue
+                self._skip(scope_handle, "unexpected response format")
+
+        self.results = programs
 
         # self.save_results('hackerone.json')
 
@@ -83,7 +101,12 @@ class Programs:
         local_results = []
         for scope in self.results:
             scope_handle = scope.get('briefUrl', '').replace('https://bugcrowd.com/', '').strip('/')
-            response_json = self.api.program_info(scope_handle)
+            try:
+                response_json = self.api.program_info(scope_handle)
+            except Exception as e:
+                # A single unreachable program must not abort the whole crawl.
+                self._skip(scope_handle, str(e))
+                continue
 
             if response_json and response_json.get('status') != 'deleted':
                 scope['target_groups'] = response_json.get('target_groups')
@@ -111,18 +134,27 @@ class Programs:
                 self.logger.error("Error: unexpected response format.")
                 continue
 
+        watch_vdp = conf.get("WATCH_VDP")
+        local_results = []
         for scope in self.results:
-            if scope.get("vdp") and not conf.get("WATCH_VDP"):
-                self.results.remove(scope)
+            if scope.get("vdp") and not watch_vdp:
                 continue
             scope_handle = scope.get('slug')
-            response_json = self.api.program_info(scope_handle)
+            try:
+                response_json = self.api.program_info(scope_handle)
+            except Exception as e:
+                # A single unreachable program must not abort the whole crawl.
+                self._skip(str(scope_handle), str(e))
+                continue
 
             if 'scopes' in response_json:
                 scope['scopes'] = response_json['scopes']
+                local_results.append(scope)
             else:
                 self.logger.error("Error: unexpected response format.")
                 continue
+
+        self.results = local_results
 
         # self.save_results('yeswehack.json')
 
@@ -157,12 +189,17 @@ class Programs:
         local_results = []
         for scope in self.results:
             scope_handle = scope.get('id')
-            response_json = self.api.program_info(scope_handle)
+            try:
+                response_json = self.api.program_info(scope_handle)
+            except Exception as e:
+                # A single unreachable program must not abort the whole crawl.
+                self._skip(str(scope_handle), str(e))
+                continue
 
             if 'domains' in response_json:
                 scope['domains'] = response_json['domains']['content']
                 local_results.append(scope)
-            elif response_json['status'] == 403:
+            elif response_json.get('status') == 403:
                 continue
             else:
                 self.logger.error("Error: unexpected response format.")
