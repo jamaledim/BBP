@@ -17,6 +17,6 @@ def scan_http_services(scope:str, threads:str, ports:list, headers:list, scan_id
         for k,v in header.items():
             command += f" -H {k}:{v}"
     
-    result = run_and_log(scan_id, command, timeout=28800)
+    result = run_and_log(scan_id, command, timeout=43200)
     if result is False:
         return {"status": "failed", "scope": scope, "error": f"HTTP scan failed for {scope}"}

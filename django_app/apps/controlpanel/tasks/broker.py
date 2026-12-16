@@ -1,4 +1,4 @@
-from celery import chord
+from celery import chain
 
 from django.core.exceptions import ValidationError
 
@@ -10,7 +10,7 @@ from bbpanel_watch.database.selectors import (
     get_program_by_id
 )
 
-from django_app.apps.controlpanel.tasks.notification import on_job_finish
+from django_app.apps.controlpanel.tasks.notification import on_job_finish, on_task_error
 
 from celery import shared_task
 import json
@@ -36,8 +36,13 @@ def queue_periodic_scan(program_id, scan_types):
         if active_program > 0 or active_running >= max_active:
             pass
         else:
-            queue_job(job=job, run_at=0)
-            active_running += 1
+            try:
+                queue_job(job=job, run_at=0)
+                active_running += 1
+            except ValidationError:
+                job.status = "failed"
+                job.log_output = f"Job creation failed for scantype {scan_type}"
+                job.save()
 
 
 def queue_job(job:object=None,scopes:list=None, run_at:object=None):
@@ -54,6 +59,8 @@ def queue_job(job:object=None,scopes:list=None, run_at:object=None):
     scopes = scopes or program_obj["scopes"]
     program_config = program_obj.get("config")
     type = job.scan_type
+
+    error_cb = on_task_error.s(str(job.scan_id))
     
     workflow = None
     subdomain_cfg = program_config.get("subdomain") or {}
@@ -69,7 +76,7 @@ def queue_job(job:object=None,scopes:list=None, run_at:object=None):
                         providers=subdomain_cfg.get("passive_providers", []),
                         scope=scope,
                         scan_id=job.scan_id
-                        )            
+                        ).set(link_error=error_cb)            
                     workflow = step if workflow is None else workflow | step
                 # active subdomain scan
                 if mode in ['active', 'full']:
@@ -84,7 +91,7 @@ def queue_job(job:object=None,scopes:list=None, run_at:object=None):
                         scope=scope,
                         resolvers=subdomain_cfg.get("active_resolvers", ""),
                         scan_id=job.scan_id
-                    )             
+                    ).set(link_error=error_cb)             
                 workflow = step if workflow is None else workflow | step
                 
         # live scan
@@ -95,7 +102,7 @@ def queue_job(job:object=None,scopes:list=None, run_at:object=None):
                 resolvers=lives_params.get("live_resolvers") or [],
                 threads=lives_params.get("live_threads") or 100,
                 scan_id=job.scan_id
-            )
+            ).set(link_error=error_cb)
             workflow = step if workflow is None else workflow | step
             
         # http scan
@@ -107,13 +114,13 @@ def queue_job(job:object=None,scopes:list=None, run_at:object=None):
                 ports=http_params.get("http_ports") or [],
                 headers=http_params.get("http_headers") or [],
                 scan_id=job.scan_id
-            )
+            ).set(link_error=error_cb)
             workflow = step if workflow is None else workflow | step
     
     if not workflow:
         raise ValidationError(f"An error accured in job creation process for scantype {type}")
     
-    final_workflow = chord(workflow, on_job_finish.s(str(job.scan_id)))
+    final_workflow = chain(workflow, on_job_finish.s(str(job.scan_id)))
     
     if run_at:
         final_workflow.apply_async(eta=run_at)

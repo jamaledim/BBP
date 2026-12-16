@@ -1,5 +1,8 @@
+import logging
 import httpx
 from typing import Optional, Dict, Any, Union
+
+logger = logging.getLogger(__name__)
 
 class HTTPClient:
     def __init__(self, timeout: int = 10, headers: Optional[Dict[str, str]] = None):
@@ -31,9 +34,9 @@ class HTTPClient:
             # response.raise_for_status()
             return response
         except httpx.HTTPStatusError as e:
-            print(f"[!] HTTP error {e.response.status_code} for {url}: {e}")
+            logger.error("HTTP error %s for %s: %s", e.response.status_code, url, e)
         except httpx.RequestError as e:
-            print(f"[!] Request failed for {url}: {e}")
+            logger.error("Request failed for %s: %s", url, e)
         except Exception as e:
-            print(f"[!] Unexpected error for {url}: {e}")
+            logger.error("Unexpected error for %s: %s", url, e)
         return None

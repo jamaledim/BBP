@@ -29,6 +29,7 @@ class ScanJob(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(blank=True, null=True)
     finished_at = models.DateTimeField(blank=True, null=True)
+    last_activity = models.DateTimeField(blank=True, null=True)
     
     class Meta:
         abstract = False
@@ -46,7 +47,8 @@ class ScanJob(models.Model):
             "log_output": self.log_output,
             "created_at": self.created_at,
             "started_at": self.started_at,
-            "finished_at": self.finished_at
+            "finished_at": self.finished_at,
+            "last_activity": self.last_activity
         }
 
     def __str__(self):

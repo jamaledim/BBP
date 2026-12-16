@@ -172,9 +172,32 @@ CELERY_TASK_ROUTES = {
     'django_app.apps.bughound.tasks.*': {'queue': 'bughound'},
 }
 
+# Task time limits — soft sends SIGUSR1, hard sends SIGTERM
+CELERY_TASK_SOFT_TIME_LIMIT = 57600  # 16 hours (was 8h — httpx scans can exceed 8h across retries)
+CELERY_TASK_TIME_LIMIT = 64800       # 18 hours hard limit
+
+# Reliability: re-queue tasks if worker is lost, reject on premature exit
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_REJECT_ON_WORKER_LOST = True  # re-queue task if worker process dies
+CELERY_WORKER_MAX_TASKS_PER_CHILD = 50     # restart child after 50 tasks to curb memory growth
+
+# With acks_late the broker redelivers a message that has not been acked within
+# the visibility timeout. Celery's default is 1 hour, which is shorter than the
+# bughound fetch (~65 min) and far shorter than the scan tasks, so those tasks
+# were executed twice. Keep it above the hard task time limit.
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    'visibility_timeout': 72000,  # 20 hours, above CELERY_TASK_TIME_LIMIT (18h)
+}
+
+# Auto-expire task results from backend (Redis) after 1 day
+CELERY_RESULT_EXPIRES = 86400
+
 # -------------- SECURITY CONFIGURATION --------------
 # SECURE_SSL_REDIRECT = True
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10485760  # maximum request size 10MB
+
+# Trust X-Forwarded-Proto from nginx so request.is_secure() works behind TLS proxy
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Authentication
 LOGIN_URL = "/"

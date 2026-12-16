@@ -59,7 +59,7 @@ def bughound_fetch(self):
         log_entry.log_output += "[3/3] Fetching programs...\n"
         log_entry.save()
 
-        get_programs_api()
+        summary = get_programs_api() or {}
 
         log_entry.refresh_from_db()
         if log_entry.status == "stopped":
@@ -69,12 +69,23 @@ def bughound_fetch(self):
         for coll, label in [("hackerone_program","HackerOne"),("bugcrowd_program","Bugcrowd"),("intigriti_program","Intigriti"),("yeswehack_program","YesWeHack")]:
             c = db[coll].count_documents({}) if coll in db.list_collection_names() else 0
             log_entry.log_output += f"  {label}: {c} programs\n"
-            log_entry.save()
+
+        # Report anything that went wrong so the reason is visible in the job log
+        for error in summary.get("errors", []):
+            log_entry.log_output += f"  ERROR: {error}\n"
+        skipped = summary.get("skipped", [])
+        if skipped:
+            log_entry.log_output += f"  Skipped {len(skipped)} program(s):\n"
+            for entry in skipped:
+                log_entry.log_output += f"    - {entry.get('platform')}:{entry.get('handle')} ({entry.get('reason')})\n"
+        log_entry.save()
         log_entry.status = "success"
     except Exception as e:
         import traceback
         log_entry.log_output += f"Error: {e}\n{traceback.format_exc()}\n"
         log_entry.status = "failed"
+        log_entry.save()
+        return
 
     final_status = log_entry.status
     log_entry.refresh_from_db()
