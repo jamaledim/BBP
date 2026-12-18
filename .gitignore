@@ -284,4 +284,7 @@ pyrightconfig.json
 
 separated_statics/
 
+# Local-only services not synced with the repo
+frag/
+
 # End of https://www.toptal.com/developers/gitignore/api/python,django,visualstudiocodeseparated_statics/
