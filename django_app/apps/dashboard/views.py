@@ -171,7 +171,7 @@ from datetime import datetime
 
 from django_app.apps.bxss.utils.report_services import get_report_by_id
 from django_app.apps.utils.format_cookies import parse_cookies
-from django_app.apps.utils.fromatdatetime import format_unix_timestamp, is_24_past
+from django_app.apps.utils.fromatdatetime import format_unix_timestamp
 
 
 @login_required(login_url=reverse_lazy("dashboard:root"))
@@ -219,16 +219,10 @@ def report_info_view(request, report_id):
     return render(request, "bxss/reportinfo.html", context=context)
 
 
-from django_app.apps.utils.http_client import HTTPClient
-from django.http import HttpResponseServerError
 from django.views.decorators.csrf import csrf_exempt
 from django_app.apps.utils.fromatdatetime import get_year_month
 from django.views.decorators.cache import cache_page
 from django.utils.html import escape
-from urllib.parse import unquote
-from django.utils.decorators import method_decorator
-
-from django_app.apps.dashboard.pages.models.services import BaseServiceView
 
 from bbpanel_watch.database.models.program import Programs
 from bbpanel_watch.database.selectors.programs import (
@@ -237,8 +231,6 @@ from bbpanel_watch.database.selectors.programs import (
     delete_prg,
 )
 from bbpanel_watch.database.services.programs import upsert_program
-
-api_base_url = "http://watch-fastapi:8001/api/"
 
 """
     index - watch_index in urls.py

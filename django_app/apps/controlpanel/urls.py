@@ -14,7 +14,6 @@ urlpatterns = [
     path('api/<str:data_type>/<path:subdomain>/', views.ApiDetailView.as_view(), name='api_detail'),
     path('programs', views.ProgramsActions.as_view(), name="programs_action"),
     path('scan', views.ScanTrigger.as_view(), name="scan_view"),
-    path("jobs", views.JobsView.as_view(), name="jobs_view"),
     path("jobs/<str:program_id>/", views.JobsView.as_view(), name="program_jobs"),
     path("jobs/<uuid:scan_id>/action/", views.JobActionView.as_view(), name="job_action"),
     path("status/<str:program_id>/", views.JobStatusView.as_view(), name="program_status"),

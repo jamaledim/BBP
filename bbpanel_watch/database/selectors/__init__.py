@@ -17,5 +17,4 @@ from .lives import (
 from .http import (
     get_http_services,
     get_single_http_service,
-    get_techs,
 )

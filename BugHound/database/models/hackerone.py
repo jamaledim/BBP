@@ -26,22 +26,10 @@ class StructuredScope(EmbeddedDocument):
     type = StringField(required=True)
     attributes = EmbeddedDocumentField(StructuredScopeAttributes, required=True)
 
-    def json(self):
-        return {
-            "id" : self.id,
-            "type": self.type,
-            "attributes": self.attributes.json()
-        }
 
 class Relationships(EmbeddedDocument):
     structured_scopes = ListField(EmbeddedDocumentField(StructuredScope))
 
-    def json(self):
-        return {
-            "structured_scopes": {
-                "data": [scope.json() for scope in self.structured_scopes]
-            }
-        }
 
 class Attributes(EmbeddedDocument):
     handle = StringField(required=True)
@@ -55,19 +43,6 @@ class Attributes(EmbeddedDocument):
     offers_bounties = BooleanField()
     open_scope = BooleanField()
     
-    def json(self):
-        return {
-            "handle": self.handle,
-            "name": self.name,
-            "currency": self.currency,
-            "profile_picture": self.profile_picture,
-            "submission_state": self.submission_state,
-            "triage_active": self.triage_active,
-            "state": self.state,
-            "started_accepting_at": str(self.started_accepting_at),
-            "offers_bounties": self.offers_bounties,
-            "open_scope": self.open_scope
-        }
 
 class HackeroneProgram(Document):
     hackerone_id = StringField()
@@ -86,13 +61,3 @@ class HackeroneProgram(Document):
             }
         ]
     }
-
-    def json(self):
-        return {
-            "hackerone_id" : self.hackerone_id,
-            "program_id": self.program_id,
-            "attributes": self.attributes.json(),
-            "relationships": self.relationships.json(),
-            "index_date": str(self.index_date),
-            "last_update":  str(self.last_update)
-        }

@@ -37,18 +37,5 @@ class YESWeHackProgram(Document):
         ]
     }
         
-    def json(self):
-        return {
-            "program_id": self.program_id,
-            "title": self.title,
-            "slug": self.slug,
-            "bounty": self.bounty,
-            "disabled": self.disabled,
-            "archived": self.archived,
-            "tumbnail_url": self.tumbnail_url,
-            "index_date": self.index_date,
-            "last_update": self.last_update,
-            "scopes": self.scopes
-        }
     
     

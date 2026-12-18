@@ -59,7 +59,3 @@ def get_http_services(
         http = http.skip(offset).limit(limit)
 
     return http
-
-
-def get_techs():
-    return Http.objects.distinct("tech")

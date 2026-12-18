@@ -36,15 +36,3 @@ class IntigritiProgram(Document):
         ]
     }
     
-    def json(self):
-        return {
-            "program_id": self.program_id,
-            "handle": self.handle,
-            "name": self.name,
-            "maxBounty": self.maxBounty,
-            "confidentialityLevel": self.confidentialityLevel,
-            "status": self.status,
-            "domains": self.domains,
-            "index_date": self.index_date,
-            "last_update": self.last_update,
-        }

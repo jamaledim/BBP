@@ -1,26 +1,6 @@
 import subprocess
 import logging
 
-def run_command_in_zsh(command, read_line=True):
-    try:
-        logging.info(f"Running command: {command}")
-        result = subprocess.run(
-            ["zsh", "-c", command],
-            capture_output=True,
-            text=True
-        )
-        if result.returncode != 0:
-            logging.error(f"Command failed: {result.stderr}")
-            return False
-        
-        output = result.stdout.strip()
-        return output.splitlines() if read_line else output
-    
-    except Exception as e:
-        logging.exception(f"Exception occurred while running command: {e}")
-        return False
-
-
 def run_command_in_bash(command, read_line=True, timeout=14400):
     """
     Runs a command in the Bash shell.
@@ -58,15 +38,3 @@ def run_command_in_bash(command, read_line=True, timeout=14400):
     except Exception as e:
         logging.exception(f"Exception occurred while running command: {e}")
         return False
-
-# @shared_task
-# def run_command_in_bash_clery(command, read_line=True):
-#     try:
-#         result = subprocess.run(["zsh", "-c", command], capture_output=True, text=True)
-#         if result.returncode != 0:
-#             return False
-#         if read_line:
-#             return result.stdout.splitlines()
-#         return result.stdout
-#     except subprocess.CalledProcessError as exc:
-#         print("Status : FAIL", exc.returncode, exc.output)

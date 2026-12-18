@@ -9,42 +9,12 @@ from django_app.core.settings import PROJECT_ROOT
 
 from celery import (
     shared_task,
-    chain
 )
 
 watch_path = PROJECT_ROOT / "bbpanel_watch"
 
 VALID_PROVIDERS = config().get("subdomain_enumeration").get("passive").get("providers")
 
-@shared_task
-def scan_subdomains(scope:str, mode:str = 'passive', providers:list = None, active_type:str = 'static') -> None:
-    """
-        usage: Pass domain and enumeration mode:
-            - passive -> requires providers
-            - active -> requires active_type
-    """
-
-    if mode not in ("passive", "active", "full"):
-        raise ValidationError(f"Invalid mode '{mode}'. Must be 'passive', 'active', or 'full'.")
-    
-    workflow = None
-    
-    if mode =="passive":
-        step = passive_scan.si(providers, scope)
-        workflow = step if workflow is None else workflow | step
-            
-    elif mode == 'active':
-        step = active_scan.si(active_type, scope)
-        workflow = step if workflow is None else workflow | step
-            
-    elif mode == 'full':
-        workflow = chain(
-            passive_scan.si(providers, scope),
-            active_scan.si(active_type)
-        )
-
-    return workflow
-    
 @shared_task
 def passive_scan(providers, scope, scan_id=None):
     if not providers or not scope:

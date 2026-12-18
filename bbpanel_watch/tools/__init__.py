@@ -7,5 +7,4 @@ from .crtsh import crtsh
 from .static_brute import static_brute
 from .dynamic_brute import dynamic_brute
 from .httpx import httpx
-from .nuclei import nuclei
 from .githubscan import githubscan

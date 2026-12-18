@@ -1,5 +1,4 @@
 from datetime import datetime
-from django.utils.dateformat import format as django_format
 from dateutil.parser import parse
 
 def ordinal(n):
@@ -12,14 +11,6 @@ def format_unix_timestamp(ts):
     weekday = dt.strftime("%A").title()
     month = dt.strftime("%B")
     return dt.strftime(f"{weekday}, {month} {day} %Y, %-I:%M%p").replace(':00pm', 'PM').replace(':00am', 'AM')
-
-def format_datetime_string(dt_str):
-    """Formats an ISO 8601 datetime string into the desired format with capitalization."""
-    dt_object = parse(dt_str)
-    day = django_format(dt_object, 'jS')
-    weekday = dt_object.strftime("%A")
-    month = dt_object.strftime("%B")
-    return dt_object.strftime(f"{weekday}, {month} {day} %Y, %-I:%M%p").replace(':00pm', 'PM').replace(':00am', 'AM')
 
 def get_year_month(dt_str):
     dt_object = parse(dt_str)
@@ -55,17 +46,4 @@ def format_relative_datetime(target_date: datetime) -> str:
         weekday = target_date.strftime("%A")
         return f"Last week {weekday} at {time_str}"
     else:
-        return target_date.strftime("%b %d at %H:%M") 
-
-from django.utils.timezone import make_aware, now
-from datetime import timedelta
-
-def is_24_past(isodatestr: str) -> bool:
-    
-    dt = make_aware(datetime.fromisoformat(isodatestr))
-
-    # Compare with current time
-    if now() >= dt + timedelta(hours=24):
-        return True
-    else:
-        return False
+        return target_date.strftime("%b %d at %H:%M")

@@ -15,15 +15,6 @@ class Target(EmbeddedDocument):
 
     meta = {"strict": False}
 
-    def json(self):
-        return {
-            "id": self.asset_id,
-            "uri": self.uri,
-            "name": self.name,
-            "category": self.category,
-            "ipAddress": self.ipAddress
-        }
-
 
 class Scope(EmbeddedDocument):
     group_id = StringField(required=True)
@@ -31,13 +22,6 @@ class Scope(EmbeddedDocument):
     targets = ListField(EmbeddedDocumentField(Target),default=[])
 
     meta = {"strict": False}
-
-    def json(self):
-        return {
-            "id": self.group_id,
-            "targets": [target.json() for target in self.targets],
-            "inScope": self.inScope
-        }
 
 
 class BugcrowdProgram(Document):
@@ -61,14 +45,3 @@ class BugcrowdProgram(Document):
             }
         ]
     }    
-
-    def json(self):
-        return {
-            "name": self.name,
-            "briefUrl": self.briefUrl,
-            "logoUrl": self.logoUrl,
-            "accessStatus": self.accessStatus,
-            "category": self.category,
-            "target_groups": [group.json() for group in self.target_groups],
-            "program_id" : self.program_id
-        }

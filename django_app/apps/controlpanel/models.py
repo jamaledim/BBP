@@ -54,24 +54,6 @@ class ScanJob(models.Model):
     def __str__(self):
         return f"{self.program_id} - {self.status}"
     
-    
-    
-class ScanResult(models.Model):
-    scan_job = models.ForeignKey(to=ScanJob ,on_delete=models.CASCADE)
-    status = models.CharField(
-        max_length=20,
-        choices=[
-            ('success', 'Success'),
-            ('partial', 'Partial Success'),
-            ('failure', 'Failure'),
-        ],
-        default='success'
-    )
-    result_data = models.JSONField(blank=True, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-    def __str__(self):
-        return f"Result for ScanJob {self.scan_job.id} - {self.status}"
 
 
 class GlobalSetting(models.Model):
@@ -135,11 +117,6 @@ class WatchFreshConfig(models.Model):
         delta_seconds = (now() - self.last_run_at).total_seconds()
         return delta_seconds >= self.interval_minutes * 60
 
-    def is_expired_cursor(self):
-        if not self.last_cursor or not self.last_run_at:
-            return False
-        return (now() - self.last_run_at).total_seconds() > 86400
-
 
 class WatchFreshTarget(models.Model):
     STATUSES = [
@@ -171,11 +148,6 @@ class WatchFreshTarget(models.Model):
             return True
         delta_seconds = (now() - self.last_checked_at).total_seconds()
         return delta_seconds >= self.effective_interval() * 60
-
-    def is_expired(self):
-        if not self.discovered_at:
-            return False
-        return (now() - self.discovered_at).total_seconds() > 86400
 
 
 class WatchFreshLog(models.Model):

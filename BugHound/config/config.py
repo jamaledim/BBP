@@ -3,7 +3,6 @@ import os
 def config():
 
     return {
-        "MODE": os.getenv("MODE", 'api'),
         "LOG_LEVEL": os.getenv("LOG_LEVEL", 'INFO'),
         "WATCH_VDP": os.getenv("WATCH_VDP", "True"),
         "NOTIFY": os.getenv("NOTIFY", "False"),
@@ -13,8 +12,6 @@ def config():
         "DB_NAME": os.getenv("DB_NAME", 'bbpanel-watch'),
         "DB_HOST": os.getenv("DB_HOST", 'watch-mongo'),
         "DB_PORT": int(os.getenv("DB_PORT", 27017)),
-        "DB_USERNAME": os.getenv("DB_USERNAME") or "",
-        "DB_PASSWORD": os.getenv("DB_PASSWORD") or "",
         "WATCH_HACKERONE": os.getenv("WATCH_HACKERONE", "True"),
         "HACKERONE_USERNAME": os.getenv("HACKERONE_USERNAME") or "",
         "HACKERONE_TOKEN": os.getenv("HACKERONE_TOKEN") or "",

@@ -45,22 +45,3 @@ class YesWeHackAPI(API):
         """
         response_json = self.get(f"{self.base_url}/programs/{scope}")
         return response_json
-
-    def brief(self, results: dict) -> dict:
-        return [
-            {
-                "handle": result.get('slug', 'unknown'),
-                "bounty": 1 if result.get('bounty', False) else 0,
-                "active": 0 if result.get('disabled', False) else 1,
-                "assets": {
-                    "in_scope": [
-                        {
-                            'identifier': scope.get('scope', 'unknown'),
-                            'type': scope.get('scope_type', 'unknown')
-                        }
-                        for scope in result.get('scopes', [])
-                    ],
-                    "out_of_scope": [],
-                }
-            } for result in results if isinstance(result, dict)
-        ]

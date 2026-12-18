@@ -543,20 +543,6 @@ class BughoundLogAction(View):
 
 
 @method_decorator(login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch")
-class BughoundStats(View):
-    def get(self, request):
-        from mongoengine.connection import get_db
-        db = get_db()
-        data = {
-            "bugcrowd": db.bugcrowd_program.count_documents({}),
-            "hackerone": db.hackerone_program.count_documents({}),
-            "intigriti": db.intigriti_program.count_documents({}),
-            "yeswehack": db.yeswehack_program.count_documents({}),
-        }
-        return JsonResponse(data)
-
-
-@method_decorator(login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch")
 class BughoundChanges(View):
     PAGE_SIZE = 25
 

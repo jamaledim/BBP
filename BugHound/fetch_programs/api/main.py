@@ -70,10 +70,7 @@ class Programs:
 
         self.results = programs
 
-        # self.save_results('hackerone.json')
 
-        # self.results = self.api.brief(self.results)
-        # self.save_results('brief/hackerone.json')
         return self.results
 
     def get_bugcrowd_programs(self) -> List[dict]:
@@ -156,10 +153,7 @@ class Programs:
 
         self.results = local_results
 
-        # self.save_results('yeswehack.json')
 
-        # self.results = self.api.brief(self.results)
-        # self.save_results('brief/yeswehack.json')
         
         return self.results
 
@@ -206,10 +200,7 @@ class Programs:
                 continue
 
         self.results = local_results
-        # self.save_results('intigriti.json')
         
-        # self.results = self.api.brief(self.results)
-        # self.save_results('brief/intigriti.json')
 
         return self.results
 

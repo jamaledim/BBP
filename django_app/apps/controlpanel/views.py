@@ -17,7 +17,6 @@ from django_app.apps.controlpanel.tasks.broker import queue_job
 
 from datetime import datetime
 import json
-import os
 from urllib.parse import urlparse
 
 # validators
@@ -128,7 +127,6 @@ class CPIndex(View):
         return render(request, "controlpanel/index.html", context=context)
 
 
-VALID_SCAN_TYPES = ["subdomain_enum", "subdomain_live", "http_service"]
 DEFAULT_PROGRAM_CONFIG = config()
 
 
@@ -465,17 +463,6 @@ class ResultsView(View):
         program_data = program.json()
         program_name = program_data.get("program_name")
 
-        data_type = request.GET.get("type")
-        if data_type == "subdomains":
-            items = list(get_subdomains(program=program_name, limit=100, page=1))
-            return JsonResponse({"subdomains": [s.subdomain for s in items]}, safe=False)
-        if data_type == "lives":
-            items = list(get_lives(program=program_name, limit=100, page=1))
-            return JsonResponse({"lives": [{"subdomain": s.subdomain, "ips": s.ips, "providers": s.providers} for s in items]}, safe=False)
-        if data_type == "http":
-            items = list(get_http_services(program=program_name, limit=100, page=1))
-            return JsonResponse({"http": [{"subdomain": s.subdomain, "title": s.title, "status_code": s.status_code, "tech": s.tech} for s in items]}, safe=False)
-
         subdomain_count = get_subdomains(program=program_name, count=True)
         live_count = get_lives(program=program_name, count=True)
         http_count = get_http_services(program=program_name, count=True)
@@ -760,16 +747,6 @@ class PeriodicScanView(View):
         except Exception as e:
             return JsonResponse({"message": str(e)}, status=400)
 
-    def delete(self, request):
-        try:
-            body = json.loads(request.body)
-            program_id = body.get("program_id")
-            from django_celery_beat.models import PeriodicTask
-            PeriodicTask.objects.filter(name__startswith=f"periodic-{program_id}-").delete()
-            return JsonResponse({"message": "Periodic scan removed."})
-        except Exception as e:
-            return JsonResponse({"message": str(e)}, status=400)
-
 
 @method_decorator(
     login_required(login_url=reverse_lazy("dashboard:root")), name="dispatch"
@@ -991,38 +968,6 @@ class DeletePeriodicView(View):
 )
 class EventsView(View):
     PER_PAGE = 20
-
-    def _get_newest_timestamp(self, category):
-        from django.utils.timezone import make_aware
-        from django.utils import timezone
-        from bbpanel_watch.database.models import LiveSubdomains, Http
-
-        if category == "lives":
-            item = LiveSubdomains.objects.order_by("-created_date").first()
-            if item and item.created_date:
-                ts = item.created_date
-                return make_aware(ts) if timezone.is_naive(ts) else ts
-        elif category == "http":
-            item = Http.objects.order_by("-last_update").first()
-            if item and item.last_update:
-                ts = item.last_update
-                return make_aware(ts) if timezone.is_naive(ts) else ts
-        elif category == "bughound":
-            from django_app.apps.bughound.models import BughoundChange
-            item = BughoundChange.objects.order_by("-created_at").first()
-            if item and item.created_at:
-                return item.created_at
-        elif category == "bxss":
-            from django_app.apps.bxss.models import Report
-            item = Report.objects.order_by("-timestamp").first()
-            if item and item.timestamp:
-                return item.timestamp
-        elif category == "webhook":
-            from django_app.apps.webhook.models import HookHit
-            item = HookHit.objects.order_by("-timestamp").first()
-            if item and item.timestamp:
-                return item.timestamp
-        return None
 
     def _mark_viewed(self, request, category):
         viewed = request.session.get("event_viewed", {})

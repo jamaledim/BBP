@@ -21,7 +21,6 @@ def bughound_fetch(self):
         if BUGHOUND_ROOT not in sys.path:
             sys.path.insert(0, BUGHOUND_ROOT)
 
-        os.environ["MODE"] = "api"
         os.environ["NOTIFY"] = GlobalSetting.get("bh_notify") or "False"
         os.environ["DISCORD_WEBHOOK"] = GlobalSetting.get("bughound_discord_webhook_url") or ""
         os.environ["TELEGRAM_TOKEN"] = GlobalSetting.get("bh_telegram_token") or ""

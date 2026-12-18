@@ -12,22 +12,6 @@ class BugcrowdAPI(API):
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
         }
 
-    def transform_item(self, item, key_mapping, skip_keys):
-        """
-        Recursively transform keys in the item based on the key_mapping,
-        and skip keys in skip_keys.
-        """
-        if isinstance(item, dict):
-            return {
-                (key_mapping[k] if k in key_mapping else k): self.transform_item(v, key_mapping, skip_keys)
-                for k, v in item.items()
-                if k not in skip_keys
-            }
-        elif isinstance(item, list):
-            return [self.transform_item(i, key_mapping, skip_keys) for i in item]
-        else:
-            return item
-
     def paginate(self, endpoint: str) -> List[dict]:
         """
         Retrieve all paginated results from the given API endpoint.

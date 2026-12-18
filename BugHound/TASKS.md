@@ -1,4 +1,0 @@
-- Discord
-- Dockerfile
-- API
-- CLI
