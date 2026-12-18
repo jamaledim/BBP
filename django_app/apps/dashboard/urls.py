@@ -12,6 +12,9 @@ urlpatterns = [
     path('logs/', views.logs_view, name="logs"),
     path('logs/<int:log_id>/details', views.log_details_view, name="log_details"),
     path('logs/ip-lookup/<str:ip>', views.ip_lookup_view, name="ip_lookup"),
+    path('logs/tokens/generate', views.generate_token_view, name="generate_token"),
+    path('logs/tokens/<int:token_id>/revoke', views.revoke_token_view, name="revoke_token"),
+    path('logs/tokens/<int:token_id>/delete', views.delete_token_view, name="delete_token"),
     
     # BXSS urls
     path('inbox', views.inbox_view, name='inbox'), # bxss inbox view

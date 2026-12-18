@@ -7,12 +7,80 @@
         <p class="text-sm text-zinc-400 mt-1">{{ total_logs_count }} total hit{{ total_logs_count|pluralize }}</p>
     </div>
 
-    {% if webhook_host %}
     <div class="mb-6 rounded-xl border border-zinc-700 bg-zinc-900/80 p-4 max-w-3xl mx-auto">
-        <p class="text-xs text-zinc-500 mb-1">Webhook URL (point your callback here)</p>
-        <code class="text-sm text-emerald-400 font-mono break-all select-all">{{ webhook_host }}</code>
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-white">OOB Callback Tokens</h2>
+            <form id="token-form" class="flex items-center gap-2">
+                {% csrf_token %}
+                <input id="token-label" type="text" maxlength="100" placeholder="label (optional, e.g. target-x)"
+                    class="w-44 px-2.5 py-1.5 text-xs rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50">
+                <button type="button" onclick="generateToken()"
+                    class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition-colors">
+                    Generate Token
+                </button>
+            </form>
+        </div>
+        <p class="text-xs text-zinc-500">Only requests to an <span class="text-emerald-400">active</span> token below are captured and notified — scanner noise hitting any other host or path gets a 404 and is discarded. Any subdomain depth works too, e.g. <code class="text-zinc-400">&lt;data&gt;.&lt;token&gt;.hook.{{ domain }}</code> for DNS/label exfiltration.</p>
+
+        <div class="mt-3 flex flex-col gap-2">
+            {% if not callback_tokens %}
+            <p class="text-xs text-zinc-600 py-2">No tokens yet — generate one and use its URL as your SSRF/XXE callback.</p>
+            {% endif %}
+            {% for t in callback_tokens %}
+            <div class="rounded-lg border {% if t.is_active %}border-emerald-500/30{% else %}border-zinc-800 opacity-60{% endif %} bg-zinc-900 p-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            {% if t.label %}<span class="text-xs font-medium text-zinc-300 truncate">{{ t.label }}</span>{% endif %}
+                            {% if t.is_active %}
+                            <span class="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-medium shrink-0">active</span>
+                            {% else %}
+                            <span class="text-xs bg-zinc-800 text-zinc-500 px-2 py-0.5 rounded-full font-medium shrink-0">revoked</span>
+                            {% endif %}
+                        </div>
+                        <code class="text-xs text-emerald-400 font-mono break-all select-all">{{ t.token }}.hook.{{ domain }}/anything</code>
+                        <p class="text-xs text-zinc-600 mt-1">
+                            created {{ t.created_at|date:"Y-m-d H:i" }}{% if t.last_hit_at %} &middot; last hit {{ t.last_hit_at|date:"Y-m-d H:i" }}{% endif %}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="copyToken(this)" data-url="{{ t.token }}.hook.{{ domain }}/anything"
+                            class="px-2 py-1 text-xs rounded-lg text-zinc-400 border border-zinc-700 hover:bg-zinc-800 transition-colors">Copy</button>
+                        {% if t.is_active %}
+                        <button type="button" onclick="tokenAction('{% url 'dashboard:revoke_token' t.id %}', this)"
+                            class="px-2 py-1 text-xs rounded-lg text-amber-400 border border-amber-500/30 hover:bg-amber-500/10 transition-colors">Revoke</button>
+                        {% endif %}
+                        <button type="button" onclick="tokenAction('{% url 'dashboard:delete_token' t.id %}', this)"
+                            class="px-2 py-1 text-xs rounded-lg text-red-400 border border-red-500/30 hover:bg-red-500/10 transition-colors">Delete</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
     </div>
-    {% endif %}
+
+    <script>
+        function generateToken() {
+            const form = document.getElementById('token-form');
+            fetch("{% url 'dashboard:generate_token' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": form.csrfmiddlewaretoken.value },
+                body: JSON.stringify({ label: document.getElementById('token-label').value })
+            }).then(r => { if (r.ok) window.location.reload(); });
+        }
+        function tokenAction(url) {
+            fetch(url, {
+                method: "POST",
+                headers: { "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value }
+            }).then(r => { if (r.ok) window.location.reload(); });
+        }
+        function copyToken(btn) {
+            navigator.clipboard.writeText(btn.dataset.url).then(() => {
+                btn.textContent = "Copied";
+                setTimeout(() => btn.textContent = "Copy", 1500);
+            });
+        }
+    </script>
 
     <div class="flex flex-col gap-3 max-w-3xl mx-auto">
         {% if not unread_logs and not read_logs %}

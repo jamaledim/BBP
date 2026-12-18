@@ -64,7 +64,7 @@ def dashboard_home(request):
 
 
 # webhook views
-from django_app.apps.webhook.models import HookHit
+from django_app.apps.webhook.models import CallbackToken, HookHit
 from django_app.apps.webhook.utils.hit_log_services import get_log_by_id
 import json
 import urllib.request
@@ -74,14 +74,56 @@ import urllib.request
 def logs_view(request):
     import os
     hook_hit_logs = HookHit.objects.all().order_by("-timestamp")
-    webhook_host = f"*.hook.{os.getenv('DOMAIN', 'localhost')}"
+    callback_tokens = CallbackToken.objects.filter(user=request.user).order_by("-created_at")
     context = {
         "total_logs_count": len(hook_hit_logs),
         "unread_logs": [log for log in hook_hit_logs if not log.is_read],
         "read_logs": [log for log in hook_hit_logs if log.is_read],
-        "webhook_host": webhook_host,
+        "callback_tokens": callback_tokens,
+        "domain": os.getenv("DOMAIN", "localhost"),
     }
     return render(request, "webhook/inbox.html", context=context)
+
+
+@login_required(login_url=reverse_lazy("dashboard:root"))
+def generate_token_view(request):
+    from django.http import JsonResponse
+    if request.method != "POST":
+        return JsonResponse({"message": "POST required"}, status=405)
+    label = ""
+    try:
+        body = json.loads(request.body)
+        label = (body.get("label") or "")[:100]
+    except Exception:
+        pass
+    token_obj = CallbackToken.generate(user=request.user, label=label)
+    logger.info(f"Callback token generated for user {request.user}")
+    return JsonResponse({"token": token_obj.token, "label": token_obj.label})
+
+
+@login_required(login_url=reverse_lazy("dashboard:root"))
+def revoke_token_view(request, token_id):
+    from django.http import JsonResponse
+    if request.method != "POST":
+        return JsonResponse({"message": "POST required"}, status=405)
+    updated = CallbackToken.objects.filter(id=token_id, user=request.user).update(is_active=False)
+    if not updated:
+        return JsonResponse({"message": "Token not found"}, status=404)
+    logger.info(f"Callback token {token_id} revoked by user {request.user}")
+    return JsonResponse({"message": "revoked"})
+
+
+@login_required(login_url=reverse_lazy("dashboard:root"))
+def delete_token_view(request, token_id):
+    from django.http import JsonResponse
+    if request.method != "POST":
+        return JsonResponse({"message": "POST required"}, status=405)
+    token_obj = CallbackToken.objects.filter(id=token_id, user=request.user).first()
+    if not token_obj:
+        return JsonResponse({"message": "Token not found"}, status=404)
+    token_obj.delete()
+    logger.info(f"Callback token {token_id} deleted by user {request.user}")
+    return JsonResponse({"message": "deleted"})
 
 
 @login_required(login_url=reverse_lazy("dashboard:root"))
